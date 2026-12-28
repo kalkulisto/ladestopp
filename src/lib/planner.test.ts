@@ -55,6 +55,12 @@ describe('planTrip', () => {
     }
   })
 
+  it('nennt den Akkustand, der für die Weiterfahrt reicht', async () => {
+    const plan = await planTrip(straight(130), DEFAULT_PARAMS, finder([at(118)]))
+    // 12 km bis zum Ziel kosten 6,4 %, dazu 15 % Reserve
+    expect(plan.stops[0].requiredSoc).toBeCloseTo(21.4, 1)
+  })
+
   it('übernimmt eine andere Wahl und plant danach neu', async () => {
     const auto = await planTrip(DEMO_ROUTE, DEFAULT_PARAMS, findDemoStations)
     const other = auto.stops[0].candidates.find((c) => c !== auto.stops[0].selected)!

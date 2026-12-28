@@ -18,6 +18,18 @@ it('fasst Säulen am selben Standort zusammen und liest Dezimalkommas', () => {
   expect(siteToStation(sites[0])).toMatchObject({ operator: 'EnBW', preferred: true, connectors: 2 })
 })
 
+it('fasst auch Säulen zusammen, die an einer Rundungsgrenze liegen', () => {
+  // Grevenbrede 12 in Beckum: rund 80 m auseinander
+  expect(toSites(csv(row({ lat: '51,77418' }), row({ lat: '51,77444' })))).toHaveLength(1)
+  expect(toSites(csv(row({ lat: '51,7740' }), row({ lat: '51,7770' })))).toHaveLength(2)
+})
+
+it('blendet interne Kennungen und die Hausnummer 0 aus', () => {
+  const raw = csv(row()).replace('"Park; Nord"', '007250S01').replace('Am Weg;1;', 'An der A45;0;')
+  expect(toSites(raw)[0][3]).toEqual(['', 'An der A45, 58540 Meinerzhagen'])
+  expect(toSites(csv(row()).replace('"Park; Nord"', 'Rasthof 2'))[0][3][0]).toBe('Rasthof 2')
+})
+
 it('verwirft AC, zu schwache und stillgelegte Säulen', () => {
   expect(toSites(csv(row({ kw: '50' }), row({ plug: 'AC Typ 2 Steckdose' }), row({ status: 'Außer Betrieb' })))).toEqual([])
 })

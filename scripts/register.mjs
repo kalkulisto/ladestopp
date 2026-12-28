@@ -34,6 +34,15 @@ const toNumber = (s) => Number.parseFloat(String(s ?? '').trim().replace(',', '.
 /** Höchste Zahl in Feldern wie "300", "22,08" oder "150; 50" */
 const maxNumber = (s) => Math.max(0, ...(String(s ?? '').match(/\d+(?:[.,]\d+)?/g) ?? []).map(toNumber))
 
+/** Interne Kennungen wie "007250S01" sagen beim Fahren nichts. */
+const isCode = (s) => /^\S*\d\S*$/.test(s) && !/[a-zäöüß]{3}/.test(s)
+
+/** Abstand in km, für kurze Strecken genau genug */
+const distanceKm = (a, lat, lng) => Math.hypot((a[0] - lat) * 111.2, (a[1] - lng) * 111.2 * Math.cos((lat * Math.PI) / 180))
+
+/** Mehrere Säulen desselben Betreibers in diesem Abstand sind ein Standort. */
+const SAME_SITE_KM = 0.15
+
 export function toSites(text) {
   const rows = parseCsv(text)
   const headerAt = rows.findIndex((r) => r.some((c) => c.trim() === 'Betreiber') && r.some((c) => c.trim() === 'Breitengrad'))
@@ -61,7 +70,7 @@ export function toSites(text) {
   for (let n = 1; col(`Steckertypen${n}`) >= 0; n++) plugs.push([col(`Steckertypen${n}`), need(`Nennleistung Stecker${n}`)])
   if (!plugs.length) throw new Error(`Steckerspalten fehlen. Vorhanden: ${header.join(' | ')}`)
 
-  const sites = new Map()
+  const byOperator = new Map()
   for (const r of rows.slice(headerAt + 1)) {
     const get = (i) => (i >= 0 ? (r[i] ?? '').trim() : '')
     if (get(c.status) && !/in betrieb/i.test(get(c.status))) continue
@@ -74,27 +83,28 @@ export function toSites(text) {
     const lng = toNumber(get(c.lng))
     if (!(lat > 47 && lat < 55.2 && lng > 5.5 && lng < 15.5)) continue
 
-    // Mehrere Säulen desselben Betreibers im Umkreis von rund 100 m sind ein Standort.
     const operator = get(c.display) || get(c.operator)
-    const key = `${get(c.operator)}|${lat.toFixed(3)}|${lng.toFixed(3)}`
-    const site = sites.get(key)
+    const own = byOperator.get(get(c.operator)) ?? []
+    byOperator.set(get(c.operator), own)
+    const site = own.find((s) => distanceKm(s, lat, lng) <= SAME_SITE_KM)
     if (site) {
       site[4] = Math.max(site[4], ...powers)
       site[5] += powers.length
       continue
     }
-    const street = [get(c.street), get(c.house)].filter(Boolean).join(' ')
+    const street = [get(c.street), get(c.house)].filter((s) => s && s !== '0').join(' ')
     const town = [get(c.zip), get(c.town)].filter(Boolean).join(' ')
-    sites.set(key, [
+    const place = isCode(get(c.place)) ? '' : get(c.place)
+    own.push([
       Number(lat.toFixed(5)),
       Number(lng.toFixed(5)),
       // Betreiber und Anzeigename können abweichen, beide helfen beim Zuordnen des Anbieters.
       operator,
-      [get(c.place), [street, town].filter(Boolean).join(', ')],
+      [place, [street, town].filter(Boolean).join(', ')],
       Math.max(...powers),
       powers.length,
       get(c.operator),
     ])
   }
-  return [...sites.values()]
+  return [...byOperator.values()].flat()
 }

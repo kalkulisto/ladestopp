@@ -49,6 +49,8 @@ export interface ChargeStop {
   selected: Candidate
   /** true, wenn kein bevorzugter Anbieter gefunden wurde */
   fallback: boolean
+  /** Akkustand, mit dem der nächste Stopp oder das Ziel mit minSoc erreicht wird */
+  requiredSoc: number
 }
 
 export interface TripPlan {

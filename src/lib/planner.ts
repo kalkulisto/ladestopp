@@ -64,6 +64,12 @@ export async function planTrip(
   }
 
   const arrivalSoc = soc - (measured.length - km) / perPct
+  stops.forEach((stop, i) => {
+    const next = stops[i + 1]?.selected
+    const toKm = next ? next.routeKm + next.detourKm / 2 : measured.length
+    const distance = toKm - stop.selected.routeKm + stop.selected.detourKm / 2
+    stop.requiredSoc = minSoc + distance / perPct
+  })
   profile.push({ km: measured.length, soc: arrivalSoc })
   return { stops, arrivalSoc, profile }
 }
@@ -112,5 +118,6 @@ async function findStop(
 function toStop(all: Candidate[], fallback: boolean, pick?: string): ChargeStop {
   const candidates = all.slice(0, SEARCH.maxCandidates)
   const selected = candidates.find((c) => c.station.id === pick) ?? candidates[0]
-  return { candidates, selected, fallback }
+  // requiredSoc steht erst fest, wenn der nächste Stopp bekannt ist.
+  return { candidates, selected, fallback, requiredSoc: 0 }
 }

@@ -24,7 +24,7 @@ export function StopList({ plan, busy, onSelect }: Props) {
               Hier ist keiner deiner bevorzugten Anbieter erreichbar. Vorschlag mit anderem Anbieter:
             </p>
           )}
-          <Selected candidate={stop.selected} />
+          <Selected candidate={stop.selected} requiredSoc={stop.requiredSoc} />
           {stop.candidates.length > 1 && (
             <details className="mt-1">
               <summary className="flex min-h-12 cursor-pointer items-center text-route underline underline-offset-4">
@@ -61,7 +61,7 @@ export function StopList({ plan, busy, onSelect }: Props) {
   )
 }
 
-function Selected({ candidate }: { candidate: Candidate }) {
+function Selected({ candidate, requiredSoc }: { candidate: Candidate; requiredSoc: number }) {
   const { station } = candidate
   const apple = isApple()
   const facts = [
@@ -83,6 +83,7 @@ function Selected({ candidate }: { candidate: Candidate }) {
         ))}
       </dl>
       <p className="text-base text-ink-soft">{candidate.detourKm < 1 ? 'Liegt praktisch an der Route.' : `Etwa ${num(candidate.detourKm)} km Umweg.`}</p>
+      <p className="mt-2">Für die Weiterfahrt mindestens bis <strong>{Math.ceil(requiredSoc)} %</strong> laden.</p>
       {station.note && <p className="mt-2 text-base">{station.note}</p>}
       <a
         href={apple ? appleMapsUrl(station) : googleMapsUrl(station)}
