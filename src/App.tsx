@@ -5,6 +5,7 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { StopList } from './components/StopList'
 import { TripForm, type TripInput } from './components/TripForm'
 import { DEFAULT_PARAMS, VEHICLE } from './config/vehicle'
+import { googleMapsRouteUrl, MAX_WAYPOINTS } from './lib/nav'
 import { PlanError, planTrip } from './lib/planner'
 import { loadKeys, saveKeys } from './lib/settings'
 import { createOcmFinder } from './services/chargers'
@@ -13,11 +14,11 @@ import { ServiceError } from './services/http'
 import { DEMO_DESTINATION, DEMO_ROUTE, DEMO_START, findDemoStations } from './services/mock'
 import { createRegisterFinder, loadRegister, type Register } from './services/register'
 import { fetchRoute } from './services/routing'
-import type { Route, TripParams, TripPlan } from './types'
+import type { Place, Route, TripParams, TripPlan } from './types'
 
 interface Trip {
   from: string
-  to: string
+  to: Place
   route: Route
   params: TripParams
   /** null, wenn die Route steht, aber keine Ladeplanung möglich ist */
@@ -64,7 +65,7 @@ export function App() {
       const from = demo ? DEMO_START : start.trim() ? await geocode(start.trim(), keys.ors) : await currentPosition()
       const to = demo ? DEMO_DESTINATION : await geocode(destination.trim(), keys.ors)
       const route = demo ? DEMO_ROUTE : await fetchRoute(from, to, keys.ors)
-      const base = { from: from.label, to: to.label, route, params }
+      const base = { from: from.label, to, route, params }
       // Die Route bleibt sichtbar, auch wenn die Ladeplanung scheitert.
       setTrip({ ...base, plan: null })
       setTrip({ ...base, plan: await planTrip(route, params, finderFor(loaded)) })
@@ -122,7 +123,7 @@ export function App() {
         {trip && (
           <div ref={results} className="flex scroll-mt-3 flex-col gap-5">
             <section>
-              <h2 className="text-2xl font-bold">{trip.from} nach {trip.to}</h2>
+              <h2 className="text-2xl font-bold">{trip.from} nach {trip.to.label}</h2>
               <p className="text-ink-soft">
                 {Math.round(trip.route.distanceKm)} km, {duration(trip.route.durationMin)} reine Fahrzeit
               </p>
@@ -139,6 +140,22 @@ export function App() {
             <div className="-mx-4 h-[45dvh] lg:fixed lg:inset-y-0 lg:right-0 lg:left-[27rem] lg:mx-0 lg:h-auto">
               <RouteMap route={trip.route} plan={plan ?? null} onSelect={selectStation} />
             </div>
+            {plan && plan.stops.length > 0 && plan.stops.length <= MAX_WAYPOINTS && (
+              <div>
+                <a
+                  href={googleMapsRouteUrl(plan.stops.map((s) => s.selected.station), trip.to)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex h-16 items-center justify-center rounded-lg border-2 border-route text-xl font-bold"
+                >
+                  Ganze Route in Google Maps
+                </a>
+                <p className="mt-1 text-base text-ink-soft">
+                  Ab deinem Standort, mit {plan.stops.length === 1 ? 'dem Ladestopp' : `allen ${plan.stops.length} Ladestopps`} als
+                  Zwischenziel. Prüfe die Stopps kurz und tippe dort auf „Starten“.
+                </p>
+              </div>
+            )}
             {plan && <StopList plan={plan} busy={busy} onSelect={selectStation} />}
             {plan && plan.stops.length > 0 && (
               <p className="text-base text-ink-soft">

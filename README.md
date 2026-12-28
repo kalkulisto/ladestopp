@@ -83,4 +83,5 @@ Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege si
 
 - `npm audit` meldet vier mittlere Hinweise in `workbox-build` (über `vite-plugin-pwa`). Sie betreffen nur den Build, nicht die ausgelieferte App.
 - Beide Datenquellen verlangen die sichtbare Nennung. Sie steht unter der Stoppliste.
+- „In Navi öffnen“ startet die Zielführung zu einer Säule. „Ganze Route in Google Maps“ übergibt das Ziel mit allen Stopps (höchstens neun) und wird dort von Hand gestartet.
 - An Autobahnraststätten kann eine vorgeschlagene Säule auf der Gegenseite liegen. Die Fahrtrichtung ist in den Daten nicht enthalten.
