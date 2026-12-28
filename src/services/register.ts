@@ -27,11 +27,14 @@ export function siteToStation([lat, lng, display, [place, address], powerKw, con
   }
 }
 
+/** Nils hat keine eigene Kopie und holt die Daten von der Ladestopp-Seite. */
+const STATIONS_URL = import.meta.env.MODE === 'nils' ? 'https://kalkulisto.github.io/ladestopp/stations.json' : './stations.json'
+
 /** null, wenn die Datei fehlt (lokale Entwicklung ohne `npm run stations`). Dann läuft die Demo. */
 export async function loadRegister(): Promise<Register | null> {
   let res: Response
   try {
-    res = await fetch('./stations.json')
+    res = await fetch(STATIONS_URL)
   } catch {
     throw new ServiceError('Die Ladestationen konnten nicht geladen werden. Prüfe die Internetverbindung und versuche es erneut.')
   }

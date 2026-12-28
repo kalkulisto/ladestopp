@@ -1,4 +1,5 @@
 import { VEHICLE } from '../config/vehicle'
+import { readAt, type CarSoc } from '../lib/nils'
 import type { TripParams } from '../types'
 import { Stepper } from './Stepper'
 
@@ -11,6 +12,8 @@ export interface TripInput extends TripParams {
 interface Props {
   value: TripInput
   demo: boolean
+  /** Ladestand aus dem Auto, nur in der Nils-App */
+  car: CarSoc | null
   busy: boolean
   onChange: (value: TripInput) => void
   onSubmit: () => void
@@ -19,7 +22,7 @@ interface Props {
 const field =
   'h-14 w-full rounded-lg border border-line bg-panel px-4 text-lg placeholder:text-ink-soft read-only:text-ink-soft'
 
-export function TripForm({ value, demo, busy, onChange, onSubmit }: Props) {
+export function TripForm({ value, demo, car, busy, onChange, onSubmit }: Props) {
   const set = (patch: Partial<TripInput>) => onChange({ ...value, ...patch })
   return (
     <form
@@ -56,6 +59,20 @@ export function TripForm({ value, demo, busy, onChange, onSubmit }: Props) {
       </label>
 
       <Stepper label="Akku jetzt" value={value.startSoc} min={5} max={100} onChange={(startSoc) => set({ startSoc })} />
+      {car &&
+        (value.startSoc === car.soc ? (
+          <p className="-mt-3 text-base text-ink-soft">
+            Aus dem Auto, {car.live ? 'live' : `gelesen ${readAt(car.at)}`}
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => set({ startSoc: car.soc })}
+            className="-mt-3 min-h-12 self-start text-left text-base text-route underline underline-offset-4"
+          >
+            {car.soc} % aus dem Auto übernehmen ({car.live ? 'live' : `gelesen ${readAt(car.at)}`})
+          </button>
+        ))}
       <Stepper label="Mindestens am Stopp" value={value.minSoc} min={5} max={50} onChange={(minSoc) => set({ minSoc })} />
       <Stepper label="Laden bis" value={value.chargeToSoc} min={55} max={VEHICLE.maxDcSoc} onChange={(chargeToSoc) => set({ chargeToSoc })} />
 

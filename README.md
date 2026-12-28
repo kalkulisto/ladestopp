@@ -41,6 +41,12 @@ ORS läuft seit 2026 unter `api.heigit.org`. Die alte Adresse `api.openrouteserv
 Jeder Push auf `main` testet, baut und veröffentlicht die App über `.github/workflows/deploy.yml` auf
 https://kalkulisto.github.io/ladestopp/. Einmalig nötig: im Repo unter Settings > Pages die Quelle „GitHub Actions“ wählen.
 
+## Baustein für die Nils-App
+
+`npm run build:nils` erzeugt in `dist-nils/` den Reiter „Route“ für `kalkulisto/ioniq-laderechner`. Die drei Dateien kommen dort in den Ordner `route/`.
+Nils schickt den Ladestand per `postMessage` (`src/lib/nils.ts`). Die Ladestationen lädt der Reiter von der Ladestopp-Seite,
+deshalb muss dieses Repo samt GitHub Pages bestehen bleiben.
+
 ## Struktur
 
 ```

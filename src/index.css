@@ -9,17 +9,32 @@
   --ink: light-dark(#16202c, #f3f6fa);
   --ink-soft: light-dark(#4b5b6e, #b4c1d0);
   --route: light-dark(#1c5cb8, #7db1ff);
+  --sign: #1c5cb8;
+  --font: 'Overpass Variable', system-ui, sans-serif;
+}
+
+/* In der Nils-App gelten deren Farben: neutrales Anthrazit, immer dunkel. */
+:root[data-nils] {
+  color-scheme: dark;
+  --asphalt: #0b0b0c;
+  --panel: #161618;
+  --line: #3d3d41;
+  --ink: #ffffff;
+  --ink-soft: #a1a1a6;
+  --route: #60a5fa;
+  --sign: #2563eb;
+  --font: Inter, system-ui, sans-serif;
 }
 
 @theme inline {
-  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --font-sans: var(--font);
   --color-asphalt: var(--asphalt);
   --color-panel: var(--panel);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-route: var(--route);
-  --color-sign: #1c5cb8;
+  --color-sign: var(--sign);
   --color-stop: #f5b81c;
 }
 
@@ -52,6 +67,9 @@
   width: 44px;
   height: 44px;
   line-height: 44px;
+}
+:root[data-nils] .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) saturate(0.4) brightness(0.95) contrast(0.85);
 }
 @media (prefers-color-scheme: dark) {
   .leaflet-tile {

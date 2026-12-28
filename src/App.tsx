@@ -5,6 +5,7 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { StopList } from './components/StopList'
 import { TripForm, type TripInput } from './components/TripForm'
 import { DEFAULT_PARAMS, VEHICLE } from './config/vehicle'
+import { IN_NILS, isFresh, useCarSoc } from './lib/nils'
 import { googleMapsRouteUrl, MAX_WAYPOINTS } from './lib/nav'
 import { choicesUpTo, PlanError, planTrip } from './lib/planner'
 import { loadKeys, saveKeys } from './lib/settings'
@@ -50,6 +51,18 @@ export function App() {
   }, [])
 
   const demo = register === null
+
+  // Frische Werte aus dem Auto gelten so lange, bis der Akkustand von Hand geändert wird.
+  const car = useCarSoc()
+  const socTouched = useRef(false)
+  useEffect(() => {
+    if (car && isFresh(car) && !socTouched.current) setInput((v) => ({ ...v, startSoc: car.soc }))
+  }, [car])
+  function changeInput(next: TripInput) {
+    if (next.startSoc !== input.startSoc) socTouched.current = next.startSoc !== car?.soc
+    setInput(next)
+  }
+
   const abroad = useMemo(() => (keys.ocm ? createOcmFinder(keys.ocm) : undefined), [keys.ocm])
   const finderFor = (r: Register | null) => (r ? createRegisterFinder(r.stations, abroad) : findDemoStations)
 
@@ -101,8 +114,8 @@ export function App() {
       <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] lg:w-full lg:overflow-y-auto">
         <header className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-extrabold">Ladestopp</h1>
-            <p className="text-base text-ink-soft">{VEHICLE.name}</p>
+            <h1 className="text-3xl font-extrabold">{IN_NILS ? 'Route' : 'Ladestopp'}</h1>
+            <p className="text-base text-ink-soft">{IN_NILS ? 'Ladestopps planen' : VEHICLE.name}</p>
           </div>
           <button type="button" onClick={() => setSettingsOpen(true)} className="h-12 rounded-lg border border-line px-4 text-base font-bold">
             Einstellungen
@@ -116,7 +129,7 @@ export function App() {
           </p>
         )}
 
-        <TripForm value={input} demo={demo} busy={busy} onChange={setInput} onSubmit={search} />
+        <TripForm value={input} demo={demo} car={car} busy={busy} onChange={changeInput} onSubmit={search} />
 
         <div aria-live="polite">
           {error && <p role="alert" className="rounded-lg border-2 border-stop bg-panel p-4">{error}</p>}

@@ -2,7 +2,7 @@ import type { TripPlan } from '../types'
 
 const W = 360
 const H = 150
-const PAD = { left: 38, right: 12, top: 26, bottom: 24 }
+const PAD = { left: 44, right: 12, top: 26, bottom: 24 }
 
 /** Akkustand über die Strecke: fällt beim Fahren, springt am Ladestopp. */
 export function BatteryProfile({ plan, minSoc }: { plan: TripPlan; minSoc: number }) {
