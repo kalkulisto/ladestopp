@@ -68,7 +68,8 @@ scripts/                   Registerdaten herunterladen und aufbereiten
 3. Säulen, die nur unter dem Mindest-Akkustand erreichbar wären, fallen weg. Die Anfahrt zählt mit.
 4. Ohne Treffer rückt die Suche in 8-km-Schritten Richtung Start, höchstens sechsmal.
 5. Gibt es nur andere Anbieter, zeigt die App sie gekennzeichnet an.
-6. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis das Ziel mit dem Mindest-Akkustand erreichbar ist.
+6. Spart höheres Laden (bis 94 %) einen späteren Stopp, weist die App darauf hin.
+7. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis das Ziel mit dem Mindest-Akkustand erreichbar ist.
 
 Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege sind aus der Luftlinie geschätzt (Faktor 1,3).
 

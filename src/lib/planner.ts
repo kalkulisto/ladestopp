@@ -1,5 +1,5 @@
 import { SEARCH, VEHICLE } from '../config/vehicle'
-import type { Candidate, ChargeStop, Route, StationFinder, TripParams, TripPlan } from '../types'
+import type { Candidate, ChargeStop, Route, StationFinder, StopChoice, TripParams, TripPlan } from '../types'
 import { MeasuredRoute } from './geo'
 
 export class PlanError extends Error {}
@@ -20,19 +20,54 @@ export function kmPerPercent(consumption: number): number {
  * 3. Ohne Treffer schrittweise Richtung Start zurückgehen.
  * 4. Ab der gewählten Säule mit chargeToSoc weiterrechnen, bis das Ziel erreichbar ist.
  *
- * `picks[i]` überschreibt die automatische Wahl für Stopp i.
+ * `choices[i]` legt Säule und Ladestand für Stopp i fest. Danach wird geprüft, wo höheres Laden einen Stopp spart.
  */
 export async function planTrip(
   route: Route,
   params: TripParams,
   findStations: StationFinder,
-  picks: string[] = [],
+  choices: StopChoice[] = [],
 ): Promise<TripPlan> {
-  const { startSoc, minSoc, chargeToSoc, consumption } = params
+  const plan = await buildPlan(route, params, findStations, choices)
+  const perPct = kmPerPercent(params.consumption)
+
+  // Der letzte Stopp hat keinen Nachfolger, den man einsparen könnte.
+  for (let i = 0; i < plan.stops.length - 1; i++) {
+    const { selected, chargeToSoc } = plan.stops[i]
+    const afterNext = plan.stops[i + 2]?.selected
+    const toKm = afterNext ? afterNext.routeKm + afterNext.detourKm / 2 : route.distanceKm
+    const needed = params.minSoc + (toKm - selected.routeKm + selected.detourKm / 2) / perPct
+    if (needed > VEHICLE.maxDcSoc) continue
+    const target = Math.min(VEHICLE.maxDcSoc, Math.ceil(needed / 5) * 5)
+    if (target <= chargeToSoc) continue
+    try {
+      // Nachrechnen statt schätzen: Nur anbieten, was die Zahl der Stopps wirklich senkt.
+      const shorter = await buildPlan(route, params, findStations, [...choicesUpTo(plan, i), { stationId: selected.station.id, chargeToSoc: target }])
+      const savedStops = plan.stops.length - shorter.stops.length
+      if (savedStops > 0) plan.stops[i].skip = { chargeToSoc: target, savedStops, arrivalSoc: shorter.arrivalSoc }
+    } catch (e) {
+      if (!(e instanceof PlanError)) throw e
+    }
+  }
+  return plan
+}
+
+/** Hält die Stopps vor `index` so fest, wie sie im Plan stehen. */
+export function choicesUpTo(plan: TripPlan, index: number): StopChoice[] {
+  return plan.stops.slice(0, index).map((s) => ({ stationId: s.selected.station.id, chargeToSoc: s.chargeToSoc }))
+}
+
+async function buildPlan(
+  route: Route,
+  params: TripParams,
+  findStations: StationFinder,
+  choices: StopChoice[],
+): Promise<TripPlan> {
+  const { startSoc, minSoc, consumption } = params
   if (startSoc < minSoc) {
     throw new PlanError('Der aktuelle Akkustand liegt unter dem Mindest-Akkustand. Lade zuerst am Start.')
   }
-  if (chargeToSoc <= minSoc) {
+  if (params.chargeToSoc <= minSoc) {
     throw new PlanError('„Laden bis“ muss über dem Mindest-Akkustand liegen.')
   }
 
@@ -47,7 +82,8 @@ export async function planTrip(
     if (stops.length >= SEARCH.maxStops) {
       throw new PlanError(`Mehr als ${SEARCH.maxStops} Ladestopps nötig. Teile die Strecke auf.`)
     }
-    const stop = await findStop(measured, km, soc, params, findStations, picks[stops.length])
+    const choice = choices[stops.length]
+    const stop = await findStop(measured, km, soc, params, findStations, choice?.stationId)
     if (!stop) {
       throw new PlanError(
         stops.length
@@ -55,6 +91,8 @@ export async function planTrip(
           : `Mit ${startSoc} % ist auf den ersten ${Math.round((startSoc - minSoc) * perPct)} km keine passende Säule erreichbar. Starte voller oder senke den Mindest-Akkustand.`,
       )
     }
+    const chargeToSoc = choice?.chargeToSoc ?? params.chargeToSoc
+    stop.chargeToSoc = chargeToSoc
     stops.push(stop)
     const { selected } = stop
     km = selected.routeKm
@@ -118,6 +156,6 @@ async function findStop(
 function toStop(all: Candidate[], fallback: boolean, pick?: string): ChargeStop {
   const candidates = all.slice(0, SEARCH.maxCandidates)
   const selected = candidates.find((c) => c.station.id === pick) ?? candidates[0]
-  // requiredSoc steht erst fest, wenn der nächste Stopp bekannt ist.
-  return { candidates, selected, fallback, requiredSoc: 0 }
+  // Die Ladestände trägt buildPlan ein, wenn der Rest der Strecke bekannt ist.
+  return { candidates, selected, fallback, requiredSoc: 0, chargeToSoc: 0 }
 }

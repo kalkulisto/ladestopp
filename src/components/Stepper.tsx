@@ -15,11 +15,11 @@ export function Stepper({ label, value, min, max, step = 5, onChange }: Props) {
     <div role="group" aria-label={label} className="flex items-center justify-between gap-3">
       <span>{label}</span>
       <div className="flex items-center rounded-lg border border-line bg-panel">
-        <button type="button" className={button} disabled={value <= min} onClick={() => set(value - step)} aria-label={`${label} verringern`}>
+        <button type="button" className={button} disabled={value <= min} onClick={() => set(Math.ceil(value / step) * step - step)} aria-label={`${label} verringern`}>
           −
         </button>
         <output className="w-16 text-center text-xl font-bold tabular-nums">{value} %</output>
-        <button type="button" className={button} disabled={value >= max} onClick={() => set(value + step)} aria-label={`${label} erhöhen`}>
+        <button type="button" className={button} disabled={value >= max} onClick={() => set(Math.floor(value / step) * step + step)} aria-label={`${label} erhöhen`}>
           +
         </button>
       </div>

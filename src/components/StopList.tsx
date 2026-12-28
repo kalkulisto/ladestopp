@@ -1,16 +1,16 @@
 import { appleMapsUrl, googleMapsUrl, isApple } from '../lib/nav'
-import type { Candidate, TripPlan } from '../types'
+import type { ChargeStop, StopChoice, TripPlan } from '../types'
 
 interface Props {
   plan: TripPlan
   busy: boolean
-  onSelect: (stopIndex: number, stationId: string) => void
+  onChange: (stopIndex: number, choice: StopChoice) => void
 }
 
 const num = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 })
 const detour = (km: number) => (km < 1 ? 'kaum Umweg' : `${num(km)} km Umweg`)
 
-export function StopList({ plan, busy, onSelect }: Props) {
+export function StopList({ plan, busy, onChange }: Props) {
   return (
     <ol className="flex flex-col gap-8">
       {plan.stops.map((stop, i) => (
@@ -24,7 +24,7 @@ export function StopList({ plan, busy, onSelect }: Props) {
               Hier ist keiner deiner bevorzugten Anbieter erreichbar. Vorschlag mit anderem Anbieter:
             </p>
           )}
-          <Selected candidate={stop.selected} requiredSoc={stop.requiredSoc} />
+          <Selected stop={stop} busy={busy} onChange={(choice) => onChange(i, choice)} />
           {stop.candidates.length > 1 && (
             <details className="mt-1">
               <summary className="flex min-h-12 cursor-pointer items-center text-route underline underline-offset-4">
@@ -44,7 +44,7 @@ export function StopList({ plan, busy, onSelect }: Props) {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => onSelect(i, c.station.id)}
+                        onClick={() => onChange(i, { stationId: c.station.id })}
                         aria-label={`${c.station.name} für Stopp ${i + 1} wählen`}
                         className="h-12 shrink-0 rounded-lg border border-line px-4 font-bold disabled:opacity-60"
                       >
@@ -61,7 +61,14 @@ export function StopList({ plan, busy, onSelect }: Props) {
   )
 }
 
-function Selected({ candidate, requiredSoc }: { candidate: Candidate; requiredSoc: number }) {
+interface SelectedProps {
+  stop: ChargeStop
+  busy: boolean
+  onChange: (choice: StopChoice) => void
+}
+
+function Selected({ stop, busy, onChange }: SelectedProps) {
+  const { selected: candidate, requiredSoc, chargeToSoc, skip } = stop
   const { station } = candidate
   const apple = isApple()
   const facts = [
@@ -83,7 +90,24 @@ function Selected({ candidate, requiredSoc }: { candidate: Candidate; requiredSo
         ))}
       </dl>
       <p className="text-base text-ink-soft">{candidate.detourKm < 1 ? 'Liegt praktisch an der Route.' : `Etwa ${num(candidate.detourKm)} km Umweg.`}</p>
-      <p className="mt-2">Für die Weiterfahrt mindestens bis <strong>{Math.ceil(requiredSoc)} %</strong> laden.</p>
+      <p className="mt-2">Für die Weiterfahrt mindestens bis <strong>{Math.ceil(requiredSoc)} %</strong> laden. Geplant sind {chargeToSoc} %.</p>
+      {skip && (
+        <div className="mt-3 border-l-4 border-stop pl-3">
+          <p>
+            Lade hier bis <strong>{skip.chargeToSoc} %</strong>, dann{' '}
+            {skip.savedStops === 1 ? 'entfällt ein späterer Stopp' : `entfallen ${skip.savedStops} spätere Stopps`}. Ankunft am Ziel
+            mit {Math.floor(skip.arrivalSoc)} %.
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onChange({ stationId: station.id, chargeToSoc: skip.chargeToSoc })}
+            className="mt-2 h-12 rounded-lg border border-line px-4 font-bold disabled:opacity-60"
+          >
+            Bis {skip.chargeToSoc} % planen
+          </button>
+        </div>
+      )}
       {station.note && <p className="mt-2 text-base">{station.note}</p>}
       <a
         href={apple ? appleMapsUrl(station) : googleMapsUrl(station)}

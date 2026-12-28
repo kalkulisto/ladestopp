@@ -3,6 +3,8 @@ export const VEHICLE = {
   name: 'Ioniq Elektro, 28 kWh',
   batteryKwh: 28,
   minStationKw: 100,
+  /** Höher lädt der Ioniq am Schnelllader nicht. */
+  maxDcSoc: 94,
   consumptionPresets: [
     { label: 'Normal', value: 15 },
     { label: 'Kühl', value: 18 },

@@ -61,10 +61,29 @@ describe('planTrip', () => {
     expect(plan.stops[0].requiredSoc).toBeCloseTo(21.4, 1)
   })
 
+  it('schlägt höheres Laden vor, wenn dadurch ein Stopp entfällt', async () => {
+    // Von km 110 bis 240 sind es 130 km: mit 80 % zu weit, mit 85 % erreichbar.
+    const find = finder([at(110), at(225)])
+    const plan = await planTrip(straight(240), DEFAULT_PARAMS, find)
+    expect(plan.stops).toHaveLength(2)
+    expect(plan.stops[0].skip).toMatchObject({ chargeToSoc: 85, savedStops: 1 })
+    const shorter = await planTrip(straight(240), DEFAULT_PARAMS, find, [{ stationId: 's110', chargeToSoc: 85 }])
+    expect(shorter.stops).toHaveLength(1)
+    expect(shorter.arrivalSoc).toBeCloseTo(plan.stops[0].skip!.arrivalSoc, 5)
+    expect(shorter.arrivalSoc).toBeGreaterThanOrEqual(15)
+  })
+
+  it('schlägt nie mehr als 94 % vor', async () => {
+    // Von km 110 bis 262 wären 96 % nötig.
+    const plan = await planTrip(straight(262), DEFAULT_PARAMS, finder([at(110), at(225)]))
+    expect(plan.stops).toHaveLength(2)
+    expect(plan.stops[0].skip).toBeUndefined()
+  })
+
   it('übernimmt eine andere Wahl und plant danach neu', async () => {
     const auto = await planTrip(DEMO_ROUTE, DEFAULT_PARAMS, findDemoStations)
     const other = auto.stops[0].candidates.find((c) => c !== auto.stops[0].selected)!
-    const plan = await planTrip(DEMO_ROUTE, DEFAULT_PARAMS, findDemoStations, [other.station.id])
+    const plan = await planTrip(DEMO_ROUTE, DEFAULT_PARAMS, findDemoStations, [{ stationId: other.station.id }])
     expect(plan.stops[0].selected.station.id).toBe(other.station.id)
   })
 })

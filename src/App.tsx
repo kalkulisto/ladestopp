@@ -6,7 +6,7 @@ import { StopList } from './components/StopList'
 import { TripForm, type TripInput } from './components/TripForm'
 import { DEFAULT_PARAMS, VEHICLE } from './config/vehicle'
 import { googleMapsRouteUrl, MAX_WAYPOINTS } from './lib/nav'
-import { PlanError, planTrip } from './lib/planner'
+import { choicesUpTo, PlanError, planTrip } from './lib/planner'
 import { loadKeys, saveKeys } from './lib/settings'
 import { createOcmFinder } from './services/chargers'
 import { currentPosition, geocode } from './services/geocoding'
@@ -14,7 +14,7 @@ import { ServiceError } from './services/http'
 import { DEMO_DESTINATION, DEMO_ROUTE, DEMO_START, findDemoStations } from './services/mock'
 import { createRegisterFinder, loadRegister, type Register } from './services/register'
 import { fetchRoute } from './services/routing'
-import type { Place, Route, TripParams, TripPlan } from './types'
+import type { Place, Route, StopChoice, TripParams, TripPlan } from './types'
 
 interface Trip {
   from: string
@@ -77,14 +77,16 @@ export function App() {
     }
   }
 
-  /** Andere Säule wählen: Stopps davor bleiben, alles danach wird neu geplant. */
-  async function selectStation(stopIndex: number, stationId: string) {
+  /** Säule oder Ladestand ändern: Stopps davor bleiben, alles danach wird neu geplant. */
+  async function changeStop(stopIndex: number, choice: StopChoice) {
     if (!trip?.plan || busy) return
     setBusy(true)
     setError('')
     try {
-      const picks = trip.plan.stops.slice(0, stopIndex).map((s) => s.selected.station.id)
-      const plan = await planTrip(trip.route, trip.params, finderFor(register ?? null), [...picks, stationId])
+      const plan = await planTrip(trip.route, trip.params, finderFor(register ?? null), [
+        ...choicesUpTo(trip.plan, stopIndex),
+        choice,
+      ])
       setTrip({ ...trip, plan })
     } catch (e) {
       setError(`Diese Säule geht nicht: ${message(e)}`)
@@ -138,7 +140,7 @@ export function App() {
             </section>
             {plan && <BatteryProfile plan={plan} minSoc={trip.params.minSoc} />}
             <div className="-mx-4 h-[45dvh] lg:fixed lg:inset-y-0 lg:right-0 lg:left-[27rem] lg:mx-0 lg:h-auto">
-              <RouteMap route={trip.route} plan={plan ?? null} onSelect={selectStation} />
+              <RouteMap route={trip.route} plan={plan ?? null} onSelect={(i, stationId) => changeStop(i, { stationId })} />
             </div>
             {plan && plan.stops.length > 0 && plan.stops.length <= MAX_WAYPOINTS && (
               <div>
@@ -151,12 +153,12 @@ export function App() {
                   Ganze Route in Google Maps
                 </a>
                 <p className="mt-1 text-base text-ink-soft">
-                  Ab deinem Standort, mit {plan.stops.length === 1 ? 'dem Ladestopp' : `allen ${plan.stops.length} Ladestopps`} als
-                  Zwischenziel. Prüfe die Stopps kurz und tippe dort auf „Starten“.
+                  Ab deinem Standort, mit {plan.stops.length === 1 ? 'dem Ladestopp' : `${plan.stops.length === 2 ? 'beiden' : `allen ${plan.stops.length}`} Ladestopps`} als{' '}
+                  {plan.stops.length === 1 ? 'Zwischenziel' : 'Zwischenzielen'}. Prüfe die Stopps kurz und tippe dort auf „Starten“.
                 </p>
               </div>
             )}
-            {plan && <StopList plan={plan} busy={busy} onSelect={selectStation} />}
+            {plan && <StopList plan={plan} busy={busy} onChange={changeStop} />}
             {plan && plan.stops.length > 0 && (
               <p className="text-base text-ink-soft">
                 Rechnung mit {trip.params.consumption} kWh/100 km, ohne Höhenprofil, Wind und Belegung der Säulen.

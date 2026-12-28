@@ -51,6 +51,17 @@ export interface ChargeStop {
   fallback: boolean
   /** Akkustand, mit dem der nächste Stopp oder das Ziel mit minSoc erreicht wird */
   requiredSoc: number
+  /** Akkustand, mit dem hier weitergefahren wird */
+  chargeToSoc: number
+  /** Gesetzt, wenn höheres Laden an diesem Stopp mindestens einen späteren Stopp einspart */
+  skip?: { chargeToSoc: number; savedStops: number; arrivalSoc: number }
+}
+
+/** Festlegung für einen Stopp, in Reihenfolge der Stopps */
+export interface StopChoice {
+  stationId: string
+  /** Abweichend von TripParams.chargeToSoc */
+  chargeToSoc?: number
 }
 
 export interface TripPlan {

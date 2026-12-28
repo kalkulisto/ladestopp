@@ -57,7 +57,7 @@ export function TripForm({ value, demo, busy, onChange, onSubmit }: Props) {
 
       <Stepper label="Akku jetzt" value={value.startSoc} min={5} max={100} onChange={(startSoc) => set({ startSoc })} />
       <Stepper label="Mindestens am Stopp" value={value.minSoc} min={5} max={50} onChange={(minSoc) => set({ minSoc })} />
-      <Stepper label="Laden bis" value={value.chargeToSoc} min={55} max={95} onChange={(chargeToSoc) => set({ chargeToSoc })} />
+      <Stepper label="Laden bis" value={value.chargeToSoc} min={55} max={VEHICLE.maxDcSoc} onChange={(chargeToSoc) => set({ chargeToSoc })} />
 
       <fieldset>
         <legend className="mb-1">Verbrauch in kWh/100 km</legend>
