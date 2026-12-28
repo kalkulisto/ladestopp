@@ -33,6 +33,8 @@ export interface TripParams {
   chargeToSoc: number
   /** kWh/100 km */
   consumption: number
+  /** Nur Säulen mit höchstens SEARCH.nearDetourKm Umweg */
+  nearOnly: boolean
 }
 
 export interface Candidate {
@@ -47,8 +49,11 @@ export interface Candidate {
 export interface ChargeStop {
   candidates: Candidate[]
   selected: Candidate
-  /** true, wenn kein bevorzugter Anbieter gefunden wurde */
-  fallback: boolean
+  /**
+   * Gesetzt, wenn nicht alle Wünsche erfüllbar waren:
+   * detour = bevorzugter Anbieter, aber zu großer Umweg, operator = kein bevorzugter Anbieter erreichbar
+   */
+  compromise?: 'detour' | 'operator'
   /** Akkustand, mit dem der nächste Stopp oder das Ziel mit minSoc erreicht wird */
   requiredSoc: number
   /** Akkustand, mit dem hier weitergefahren wird */

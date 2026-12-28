@@ -17,7 +17,7 @@ export function kmPerPercent(consumption: number): number {
  * Plant alle Ladestopps. Je Etappe:
  * 1. Punkt bestimmen, an dem der Akku auf minSoc gefallen ist.
  * 2. Im Umkreis suchen. Nur Säulen zählen, die inklusive Anfahrt mit mindestens minSoc erreichbar sind.
- * 3. Ohne Treffer schrittweise Richtung Start zurückgehen.
+ * 3. Ohne Treffer schrittweise Richtung Start zurückgehen. Erst danach größere Umwege, dann andere Anbieter zulassen.
  * 4. Ab der gewählten Säule mit chargeToSoc weiterrechnen, bis das Ziel erreichbar ist.
  *
  * `choices[i]` legt Säule und Ladestand für Stopp i fest. Danach wird geprüft, wo höheres Laden einen Stopp spart.
@@ -122,8 +122,9 @@ async function findStop(
 ): Promise<ChargeStop | null> {
   const perPct = kmPerPercent(params.consumption)
   const limitKm = fromKm + (soc - params.minSoc) * perPct
-  let preferred: Candidate[] = []
-  let fallback: Candidate[] = []
+  let wanted: Candidate[] = []
+  let detour: Candidate[] = []
+  let otherOperator: Candidate[] = []
 
   for (let step = 0; step < SEARCH.maxSteps; step++) {
     const centerKm = limitKm - step * SEARCH.stepBackKm
@@ -142,20 +143,23 @@ async function findStop(
       (a, b) => Math.round(a.detourKm) - Math.round(b.detourKm) || b.routeKm - a.routeKm,
     )
 
-    const hits = candidates.filter((c) => c.station.preferred)
-    const isExtraStep = preferred.length > 0
-    preferred = preferred.concat(hits.filter((h) => !preferred.some((p) => p.station.id === h.station.id)))
+    const preferred = candidates.filter((c) => c.station.preferred)
+    const hits = preferred.filter((c) => !params.nearOnly || c.detourKm <= SEARCH.nearDetourKm)
+    const isExtraStep = wanted.length > 0
+    wanted = wanted.concat(hits.filter((h) => !wanted.some((w) => w.station.id === h.station.id)))
     // Nach dem ersten Treffer genügt ein weiterer Schritt, um Alternativen anzubieten.
-    if (isExtraStep || preferred.length >= 3) break
-    if (!fallback.length) fallback = candidates
+    if (isExtraStep || wanted.length >= 3) break
+    if (!detour.length) detour = preferred
+    if (!otherOperator.length) otherOperator = candidates
   }
-  if (preferred.length) return toStop(preferred, false, pick)
-  return fallback.length ? toStop(fallback, true, pick) : null
+  if (wanted.length) return toStop(wanted, undefined, pick)
+  if (detour.length) return toStop(detour, 'detour', pick)
+  return otherOperator.length ? toStop(otherOperator, 'operator', pick) : null
 }
 
-function toStop(all: Candidate[], fallback: boolean, pick?: string): ChargeStop {
+function toStop(all: Candidate[], compromise: ChargeStop['compromise'], pick?: string): ChargeStop {
   const candidates = all.slice(0, SEARCH.maxCandidates)
   const selected = candidates.find((c) => c.station.id === pick) ?? candidates[0]
   // Die Ladestände trägt buildPlan ein, wenn der Rest der Strecke bekannt ist.
-  return { candidates, selected, fallback, requiredSoc: 0, chargeToSoc: 0 }
+  return { candidates, selected, compromise, requiredSoc: 0, chargeToSoc: 0 }
 }

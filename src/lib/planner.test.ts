@@ -35,12 +35,30 @@ describe('planTrip', () => {
     const other = at(118, { preferred: false })
     const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([other, at(100)]))
     expect(plan.stops[0].selected.station.id).toBe('s100')
-    expect(plan.stops[0].fallback).toBe(false)
+    expect(plan.stops[0].compromise).toBeUndefined()
   })
 
   it('nimmt andere Anbieter nur als Notlösung und kennzeichnet sie', async () => {
     const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(118, { preferred: false })]))
-    expect(plan.stops[0].fallback).toBe(true)
+    expect(plan.stops[0].compromise).toBe('operator')
+  })
+
+  // 0,028° Länge sind auf 51° Breite rund 2 km, also gut 5 km Umweg hin und zurück.
+  const aside = (km: number) => at(km, { lng: 7.028 })
+
+  it('überspringt mit „Nur autobahnnah“ Säulen mit großem Umweg', async () => {
+    const find = finder([aside(114), at(100)])
+    const near = await planTrip(straight(200), DEFAULT_PARAMS, find)
+    expect(near.stops[0].candidates.map((c) => c.station.id)).toEqual(['s100'])
+    const all = await planTrip(straight(200), { ...DEFAULT_PARAMS, nearOnly: false }, find)
+    expect(all.stops[0].selected.station.id).toBe('s114')
+    expect(all.stops[0].selected.detourKm).toBeGreaterThan(3)
+  })
+
+  it('nimmt lieber einen Umweg zum bevorzugten Anbieter als gar keinen Stopp', async () => {
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([aside(114), at(100, { preferred: false })]))
+    expect(plan.stops[0].selected.station.id).toBe('s114')
+    expect(plan.stops[0].compromise).toBe('detour')
   })
 
   it('meldet, wenn keine Säule erreichbar ist', async () => {

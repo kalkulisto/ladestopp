@@ -1,4 +1,4 @@
-import { VEHICLE } from '../config/vehicle'
+import { SEARCH, VEHICLE } from '../config/vehicle'
 import { readAt, type CarSoc } from '../lib/nils'
 import type { TripParams } from '../types'
 import { Stepper } from './Stepper'
@@ -97,6 +97,24 @@ export function TripForm({ value, demo, car, busy, onChange, onSubmit }: Props) 
           ))}
         </div>
       </fieldset>
+
+      <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3">
+        <span>
+          Nur autobahnnah
+          <span className="block text-base text-ink-soft">höchstens {SEARCH.nearDetourKm} km Umweg</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="peer sr-only"
+          checked={value.nearOnly}
+          onChange={(e) => set({ nearOnly: e.target.checked })}
+        />
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-16 shrink-0 items-center rounded-full border border-line bg-panel p-1 before:size-6 before:rounded-full before:bg-ink-soft peer-checked:justify-end peer-checked:border-sign peer-checked:bg-sign peer-checked:before:bg-white peer-focus-visible:outline-3 peer-focus-visible:outline-route"
+        />
+      </label>
 
       <button type="submit" disabled={busy} className="h-16 rounded-lg bg-sign text-xl font-bold text-white disabled:opacity-60">
         {busy ? 'Suche läuft …' : 'Ladestopps suchen'}

@@ -24,6 +24,8 @@ export const SEARCH = {
   /** Ohne Treffer rückt die Suche um diese Strecke Richtung Start. */
   stepBackKm: 8,
   maxSteps: 7,
+  /** Größter Umweg (hin und zurück) mit „Nur autobahnnah“ */
+  nearDetourKm: 3,
   maxCandidates: 4,
   maxStops: 15,
 }
@@ -33,4 +35,5 @@ export const DEFAULT_PARAMS = {
   minSoc: 15,
   chargeToSoc: 80,
   consumption: 15,
+  nearOnly: true,
 }

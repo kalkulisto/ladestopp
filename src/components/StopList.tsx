@@ -19,7 +19,12 @@ export function StopList({ plan, busy, onChange }: Props) {
             <span className="grid size-9 place-items-center rounded-full bg-stop text-[#16202c]">{i + 1}</span>
             Bei Kilometer {num(stop.selected.routeKm)}
           </h3>
-          {stop.fallback && (
+          {stop.compromise === 'detour' && (
+            <p className="mb-2 border-l-4 border-stop pl-3">
+              Autobahnnah ist hier nichts Passendes erreichbar. Diese Säule bedeutet etwa {num(stop.selected.detourKm)} km Umweg.
+            </p>
+          )}
+          {stop.compromise === 'operator' && (
             <p className="mb-2 border-l-4 border-stop pl-3">
               Hier ist keiner deiner bevorzugten Anbieter erreichbar. Vorschlag mit anderem Anbieter:
             </p>

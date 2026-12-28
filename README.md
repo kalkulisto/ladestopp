@@ -72,10 +72,11 @@ scripts/                   Registerdaten herunterladen und aufbereiten
 1. Aus Akkustand und Verbrauch folgt der Punkt, an dem der Mindest-Akkustand erreicht ist.
 2. Dort sucht die App im Umkreis von 5 km: CCS, mindestens 100 kW, bevorzugte Anbieter.
 3. Säulen, die nur unter dem Mindest-Akkustand erreichbar wären, fallen weg. Die Anfahrt zählt mit.
-4. Ohne Treffer rückt die Suche in 8-km-Schritten Richtung Start, höchstens sechsmal.
-5. Gibt es nur andere Anbieter, zeigt die App sie gekennzeichnet an.
-6. Spart höheres Laden (bis 94 %) einen späteren Stopp, weist die App darauf hin.
-7. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis das Ziel mit dem Mindest-Akkustand erreichbar ist.
+4. Mit „Nur autobahnnah“ zählen nur Säulen mit höchstens 3 km Umweg, hin und zurück.
+5. Ohne Treffer rückt die Suche in 8-km-Schritten Richtung Start, höchstens sechsmal.
+6. Findet sich so nichts, lässt die App erst größere Umwege und dann andere Anbieter zu, jeweils mit Hinweis.
+7. Spart höheres Laden (bis 94 %) einen späteren Stopp, weist die App darauf hin.
+8. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis das Ziel mit dem Mindest-Akkustand erreichbar ist.
 
 Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege sind aus der Luftlinie geschätzt (Faktor 1,3).
 
