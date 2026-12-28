@@ -21,7 +21,7 @@ export async function geocode(text: string, orsKey: string): Promise<Place> {
   const [lng, lat] = hit.geometry.coordinates
   const p = hit.properties
   const street = [p.street, p.housenumber].filter(Boolean).join(' ')
-  const label = p.label ?? [...new Set([p.name, street, p.city, p.state].filter(Boolean))].join(', ')
+  const label = p.label ?? [...new Set([p.name, street, p.city ?? p.state].filter(Boolean))].join(', ')
   return { lat, lng, label: label || text }
 }
 

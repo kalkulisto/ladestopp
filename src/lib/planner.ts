@@ -50,8 +50,9 @@ export async function planTrip(
     const stop = await findStop(measured, km, soc, params, findStations, picks[stops.length])
     if (!stop) {
       throw new PlanError(
-        `Nach Kilometer ${Math.round(km)} ist keine passende Säule erreichbar. ` +
-          'Starte voller, senke den Mindest-Akkustand oder lade am Stopp davor weiter auf.',
+        stops.length
+          ? `Nach Stopp ${stops.length} ist keine passende Säule erreichbar. Erhöhe „Laden bis“ oder senke den Mindest-Akkustand.`
+          : `Mit ${startSoc} % ist auf den ersten ${Math.round((startSoc - minSoc) * perPct)} km keine passende Säule erreichbar. Starte voller oder senke den Mindest-Akkustand.`,
       )
     }
     stops.push(stop)

@@ -13,18 +13,21 @@ npm test         # Tests für Planung und Filter
 npm run build    # fertige App im Ordner dist/
 ```
 
-Ohne Schlüssel läuft die Demo: feste Strecke Köln–Hamburg mit erfundenen Ladestationen.
-Kartenkacheln brauchen auch in der Demo Internet.
+Echte Ladestationen lädt `npm run stations` (rund 56 MB Download, Ergebnis: `public/stations.json`).
+Ohne diese Datei läuft lokal die Demo: feste Strecke Köln–Hamburg mit erfundenen Ladestationen.
 
 Standortabfrage und Installation als App verlangen HTTPS oder `localhost`. Über die
 WLAN-Adresse (`http://192.168…`) funktioniert beides nicht. Auf dem Handy also erst nach dem Hosten.
 
-## API-Schlüssel
+## Datenquellen
 
-| Dienst | Wofür | Nötig? | Registrierung |
-|---|---|---|---|
-| Open Charge Map | Ladestationen | ja, für echte Daten | https://openchargemap.org/profile/signin, dann im Profil eine App registrieren |
-| OpenRouteService (HeiGIT) | Route und Adresssuche | empfohlen | https://account.heigit.org |
+Ladestationen in Deutschland kommen aus dem Ladesäulenregister der Bundesnetzagentur (CC BY 4.0). Die GitHub Action
+lädt es bei jeder Veröffentlichung und einmal im Monat neu. Passt das Format nicht mehr, bricht sie ab, und die alte Version bleibt online.
+
+| Schlüssel (beide freiwillig) | Wofür | Registrierung |
+|---|---|---|
+| OpenRouteService (HeiGIT) | Route und Adresssuche mit festem Kontingent | https://account.heigit.org |
+| Open Charge Map | Ladestationen im Ausland | https://openchargemap.org/profile/applications |
 
 Ohne ORS-Schlüssel nutzt die App den OSRM-Demoserver und Photon. Beide sind frei, aber ohne Garantie.
 
@@ -50,10 +53,12 @@ src/
   lib/settings.ts          API-Schlüssel laden und speichern
   services/geocoding.ts    Adresse zu Koordinaten, Standort
   services/routing.ts      ORS oder OSRM
-  services/chargers.ts     Open Charge Map: Abfrage und Filter
+  services/register.ts     Ladesäulenregister: Laden und Suche
+  services/chargers.ts     Open Charge Map für das Ausland
   services/mock.ts         Demodaten
   components/              Formular, Karte, Akkuverlauf, Stoppliste, Einstellungen
   App.tsx                  Ablauf und Layout
+scripts/                   Registerdaten herunterladen und aufbereiten
 ```
 
 ## So wird geplant
@@ -77,4 +82,5 @@ Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege si
 ## Bekannte Punkte
 
 - `npm audit` meldet vier mittlere Hinweise in `workbox-build` (über `vite-plugin-pwa`). Sie betreffen nur den Build, nicht die ausgelieferte App.
-- Open Charge Map verlangt die sichtbare Nennung der Datenquelle. Sie steht unter der Stoppliste.
+- Beide Datenquellen verlangen die sichtbare Nennung. Sie steht unter der Stoppliste.
+- An Autobahnraststätten kann eine vorgeschlagene Säule auf der Gegenseite liegen. Die Fahrtrichtung ist in den Daten nicht enthalten.

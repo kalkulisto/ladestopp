@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BatteryProfile } from './components/BatteryProfile'
 import { RouteMap } from './components/RouteMap'
 import { SettingsDialog } from './components/SettingsDialog'
@@ -11,6 +11,7 @@ import { createOcmFinder } from './services/chargers'
 import { currentPosition, geocode } from './services/geocoding'
 import { ServiceError } from './services/http'
 import { DEMO_DESTINATION, DEMO_ROUTE, DEMO_START, findDemoStations } from './services/mock'
+import { createRegisterFinder, loadRegister, type Register } from './services/register'
 import { fetchRoute } from './services/routing'
 import type { Route, TripParams, TripPlan } from './types'
 
@@ -38,16 +39,27 @@ export function App() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  /** undefined: noch nicht geladen, null: nicht vorhanden, dann Demo */
+  const [register, setRegister] = useState<Register | null>()
   const results = useRef<HTMLDivElement>(null)
 
-  const demo = !keys.ocm
-  const findStations = useMemo(() => (keys.ocm ? createOcmFinder(keys.ocm) : findDemoStations), [keys.ocm])
+  useEffect(() => {
+    // Ein Netzfehler wird erst gemeldet, wenn die Suche es erneut versucht.
+    loadRegister().then(setRegister, () => {})
+  }, [])
+
+  const demo = register === null
+  const abroad = useMemo(() => (keys.ocm ? createOcmFinder(keys.ocm) : undefined), [keys.ocm])
+  const finderFor = (r: Register | null) => (r ? createRegisterFinder(r.stations, abroad) : findDemoStations)
 
   async function search() {
     setBusy(true)
     setError('')
     setTrip(null)
     try {
+      const loaded = register === undefined ? await loadRegister() : register
+      setRegister(loaded)
+      const demo = loaded === null
       const { start, destination, ...params } = input
       const from = demo ? DEMO_START : start.trim() ? await geocode(start.trim(), keys.ors) : await currentPosition()
       const to = demo ? DEMO_DESTINATION : await geocode(destination.trim(), keys.ors)
@@ -55,7 +67,7 @@ export function App() {
       const base = { from: from.label, to: to.label, route, params }
       // Die Route bleibt sichtbar, auch wenn die Ladeplanung scheitert.
       setTrip({ ...base, plan: null })
-      setTrip({ ...base, plan: await planTrip(route, params, findStations) })
+      setTrip({ ...base, plan: await planTrip(route, params, finderFor(loaded)) })
       requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }))
     } catch (e) {
       setError(message(e))
@@ -71,7 +83,7 @@ export function App() {
     setError('')
     try {
       const picks = trip.plan.stops.slice(0, stopIndex).map((s) => s.selected.station.id)
-      const plan = await planTrip(trip.route, trip.params, findStations, [...picks, stationId])
+      const plan = await planTrip(trip.route, trip.params, finderFor(register ?? null), [...picks, stationId])
       setTrip({ ...trip, plan })
     } catch (e) {
       setError(`Diese Säule geht nicht: ${message(e)}`)
@@ -96,8 +108,8 @@ export function App() {
 
         {demo && (
           <p className="border-l-4 border-stop pl-3 text-base">
-            <strong>Demo mit erfundenen Ladestationen.</strong> Die Strecke Köln–Hamburg ist fest. Für echte Fahrten trage
-            in den Einstellungen den Schlüssel von Open Charge Map ein.
+            <strong>Demo mit erfundenen Ladestationen.</strong> Die Strecke Köln–Hamburg ist fest. Für echte Fahrten
+            lade zuerst mit „npm run stations“ das Ladesäulenregister.
           </p>
         )}
 
@@ -131,11 +143,13 @@ export function App() {
             {plan && plan.stops.length > 0 && (
               <p className="text-base text-ink-soft">
                 Rechnung mit {trip.params.consumption} kWh/100 km, ohne Höhenprofil, Wind und Belegung der Säulen.
-                {!demo && (
+                {register && (
                   <>
-                    {' '}Stationsdaten:{' '}
-                    <a href="https://openchargemap.org" target="_blank" rel="noreferrer" className="underline">Open Charge Map</a>{' '}
-                    und deren Datenlieferanten, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>.
+                    {' '}Ladestationen:{' '}
+                    <a href="https://www.bundesnetzagentur.de/ladesaeulenkarte" target="_blank" rel="noreferrer" className="underline">Bundesnetzagentur.de</a>
+                    {register.date && `, Stand ${new Date(register.date).toLocaleDateString('de-DE')}`}, bearbeitet,{' '}
+                    <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>
+                    {keys.ocm && ', im Ausland Open Charge Map und deren Datenlieferanten'}.
                     {keys.ors ? ' Route: © openrouteservice.org by HeiGIT.' : ' Route: OSRM.'}
                   </>
                 )}

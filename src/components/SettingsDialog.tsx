@@ -11,8 +11,8 @@ const FIELDS = [
   {
     id: 'ocm',
     label: 'Open Charge Map',
-    hint: 'Nötig für echte Ladestationen. Nach dem Anmelden im Profil eine App registrieren.',
-    url: 'https://openchargemap.org/profile/signin',
+    hint: 'Nur für Strecken im Ausland. In Deutschland kommen die Säulen aus dem Register der Bundesnetzagentur.',
+    url: 'https://openchargemap.org/profile/applications',
   },
   {
     id: 'ors',
