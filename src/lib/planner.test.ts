@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_PARAMS } from '../config/vehicle'
+import { DEMO_ROUTE, findDemoStations } from '../services/mock'
+import type { Route, Station } from '../types'
+import { planTrip } from './planner'
+
+/** Gerade Strecke nach Norden, 1° Breite ≈ 111,2 km */
+const straight = (km: number): Route => ({
+  points: [{ lat: 50, lng: 7 }, { lat: 50 + km / 111.195, lng: 7 }],
+  distanceKm: km,
+  durationMin: km,
+})
+const at = (km: number, extra: Partial<Station> = {}): Station => ({
+  id: `s${km}`, name: 'S', operator: 'EnBW', address: '', powerKw: 150, preferred: true,
+  lat: 50 + km / 111.195, lng: 7, ...extra,
+})
+/** Umkreissuche über feste Stationen */
+const finder = (stations: Station[]) => async (c: { lat: number }) =>
+  stations.filter((s) => Math.abs(s.lat - c.lat) * 111.195 <= 5)
+
+describe('planTrip', () => {
+  it('braucht bis zur Reichweite von 121 km keinen Stopp', async () => {
+    const plan = await planTrip(straight(121), DEFAULT_PARAMS, finder([]))
+    expect(plan.stops).toHaveLength(0)
+    expect(plan.arrivalSoc).toBeCloseTo(15.2, 1)
+  })
+
+  it('verwirft Säulen hinter dem 15-%-Punkt', async () => {
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(118), at(124)]))
+    expect(plan.stops[0].candidates.map((c) => c.station.id)).toEqual(['s118'])
+    expect(plan.stops[0].selected.arrivalSoc).toBeCloseTo(80 - 118 / (28 / 15), 1)
+  })
+
+  it('geht zurück, bis ein bevorzugter Anbieter gefunden ist', async () => {
+    const other = at(118, { preferred: false })
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([other, at(100)]))
+    expect(plan.stops[0].selected.station.id).toBe('s100')
+    expect(plan.stops[0].fallback).toBe(false)
+  })
+
+  it('nimmt andere Anbieter nur als Notlösung und kennzeichnet sie', async () => {
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(118, { preferred: false })]))
+    expect(plan.stops[0].fallback).toBe(true)
+  })
+
+  it('meldet, wenn keine Säule erreichbar ist', async () => {
+    await expect(planTrip(straight(200), DEFAULT_PARAMS, finder([]))).rejects.toThrow(/keine passende Säule/)
+  })
+
+  it('unterschreitet auf der Demo-Strecke nie den Mindest-Akkustand', async () => {
+    for (const consumption of [15, 18, 21]) {
+      const plan = await planTrip(DEMO_ROUTE, { ...DEFAULT_PARAMS, consumption }, findDemoStations)
+      expect(plan.stops.length).toBeGreaterThanOrEqual(3)
+      expect(Math.min(...plan.profile.map((p) => p.soc))).toBeGreaterThanOrEqual(15)
+    }
+  })
+
+  it('übernimmt eine andere Wahl und plant danach neu', async () => {
+    const auto = await planTrip(DEMO_ROUTE, DEFAULT_PARAMS, findDemoStations)
+    const other = auto.stops[0].candidates.find((c) => c !== auto.stops[0].selected)!
+    const plan = await planTrip(DEMO_ROUTE, DEFAULT_PARAMS, findDemoStations, [other.station.id])
+    expect(plan.stops[0].selected.station.id).toBe(other.station.id)
+  })
+})

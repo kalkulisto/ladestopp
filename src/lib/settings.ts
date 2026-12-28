@@ -1,0 +1,30 @@
+export interface ApiKeys {
+  ocm: string
+  ors: string
+}
+
+const STORAGE_KEY = 'ladestopp.keys'
+
+/** In der App eingetragene Schlüssel haben Vorrang vor .env.local. */
+export function loadKeys(): ApiKeys {
+  let stored: Partial<ApiKeys> = {}
+  try {
+    stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') ?? {}
+  } catch {
+    // Speicher gesperrt oder unlesbar: weiter mit .env.local
+  }
+  return {
+    ocm: stored.ocm || import.meta.env.VITE_OCM_API_KEY || '',
+    ors: stored.ors || import.meta.env.VITE_ORS_API_KEY || '',
+  }
+}
+
+/** Liefert false, wenn der Browser das Speichern verweigert. */
+export function saveKeys(keys: ApiKeys): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(keys))
+    return true
+  } catch {
+    return false
+  }
+}

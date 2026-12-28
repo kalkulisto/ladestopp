@@ -1,0 +1,34 @@
+/** Fest hinterlegtes Fahrzeugprofil. Alle fahrzeugbezogenen Werte stehen nur hier. */
+export const VEHICLE = {
+  name: 'Ioniq Elektro, 28 kWh',
+  batteryKwh: 28,
+  minStationKw: 100,
+  consumptionPresets: [
+    { label: 'Normal', value: 15 },
+    { label: 'Kühl', value: 18 },
+    { label: 'Winter', value: 21 },
+  ],
+} as const
+
+/** Abgleich über den Betreibernamen, weil derselbe Anbieter mehrere Schreibweisen hat. */
+export const PREFERRED_OPERATORS = [
+  { label: 'EnBW', pattern: /enbw/i },
+  { label: 'Tesla', pattern: /tesla/i },
+  { label: 'EWE Go', pattern: /\bewe\b/i },
+]
+
+export const SEARCH = {
+  radiusKm: 5,
+  /** Ohne Treffer rückt die Suche um diese Strecke Richtung Start. */
+  stepBackKm: 8,
+  maxSteps: 7,
+  maxCandidates: 4,
+  maxStops: 15,
+}
+
+export const DEFAULT_PARAMS = {
+  startSoc: 80,
+  minSoc: 15,
+  chargeToSoc: 80,
+  consumption: 15,
+}

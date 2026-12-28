@@ -1,0 +1,80 @@
+# Ladestopp
+
+PWA, die für den Hyundai Ioniq Elektro (28 kWh) Schnelllader entlang einer Route heraussucht.
+
+## Starten
+
+Voraussetzung: Node.js 22.12 oder neuer.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173, im WLAN auch über die angezeigte Netzwerkadresse
+npm test         # Tests für Planung und Filter
+npm run build    # fertige App im Ordner dist/
+```
+
+Ohne Schlüssel läuft die Demo: feste Strecke Köln–Hamburg mit erfundenen Ladestationen.
+Kartenkacheln brauchen auch in der Demo Internet.
+
+Standortabfrage und Installation als App verlangen HTTPS oder `localhost`. Über die
+WLAN-Adresse (`http://192.168…`) funktioniert beides nicht. Auf dem Handy also erst nach dem Hosten.
+
+## API-Schlüssel
+
+| Dienst | Wofür | Nötig? | Registrierung |
+|---|---|---|---|
+| Open Charge Map | Ladestationen | ja, für echte Daten | https://openchargemap.org/profile/signin, dann im Profil eine App registrieren |
+| OpenRouteService (HeiGIT) | Route und Adresssuche | empfohlen | https://account.heigit.org |
+
+Ohne ORS-Schlüssel nutzt die App den OSRM-Demoserver und Photon. Beide sind frei, aber ohne Garantie.
+
+Die Schlüssel trägst du in der App unter „Einstellungen“ ein. Alternativ geht `.env.local` (Vorlage: `.env.example`).
+Werte aus `.env.local` stehen lesbar im gebauten JavaScript, also nicht für öffentliches Hosting verwenden.
+
+ORS läuft seit 2026 unter `api.heigit.org`. Die alte Adresse `api.openrouteservice.org` aus vielen Anleitungen ist abgekündigt.
+
+## Veröffentlichen
+
+Jeder Push auf `main` testet, baut und veröffentlicht die App über `.github/workflows/deploy.yml` auf
+https://kalkulisto.github.io/ladestopp/. Einmalig nötig: im Repo unter Settings > Pages die Quelle „GitHub Actions“ wählen.
+
+## Struktur
+
+```
+src/
+  config/vehicle.ts        Fahrzeugprofil, Anbieter, Suchradius
+  types.ts                 gemeinsame Datentypen
+  lib/planner.ts           Ladeplanung (reine Logik, getestet)
+  lib/geo.ts               Entfernungen, Punkte auf der Route
+  lib/nav.ts               Links zu Google Maps und Apple Karten
+  lib/settings.ts          API-Schlüssel laden und speichern
+  services/geocoding.ts    Adresse zu Koordinaten, Standort
+  services/routing.ts      ORS oder OSRM
+  services/chargers.ts     Open Charge Map: Abfrage und Filter
+  services/mock.ts         Demodaten
+  components/              Formular, Karte, Akkuverlauf, Stoppliste, Einstellungen
+  App.tsx                  Ablauf und Layout
+```
+
+## So wird geplant
+
+1. Aus Akkustand und Verbrauch folgt der Punkt, an dem der Mindest-Akkustand erreicht ist.
+2. Dort sucht die App im Umkreis von 5 km: CCS, mindestens 100 kW, bevorzugte Anbieter.
+3. Säulen, die nur unter dem Mindest-Akkustand erreichbar wären, fallen weg. Die Anfahrt zählt mit.
+4. Ohne Treffer rückt die Suche in 8-km-Schritten Richtung Start, höchstens sechsmal.
+5. Gibt es nur andere Anbieter, zeigt die App sie gekennzeichnet an.
+6. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis das Ziel mit dem Mindest-Akkustand erreichbar ist.
+
+Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege sind aus der Luftlinie geschätzt (Faktor 1,3).
+
+## Umsetzungsplan
+
+- [x] Phase 1: Grundgerüst, Demodaten, Ladeplanung, Karte, Liste, Navi-Übergabe, PWA
+- [ ] Phase 2: Mit echten Schlüsseln prüfen, zwei bis drei bekannte Strecken gegen ABRP vergleichen, Verbrauchswerte anpassen
+- [ ] Phase 3: Hosten (z. B. GitHub Pages) und auf dem Handy installieren
+- [ ] Phase 4, nach Bedarf: Höhenprofil, Ortsvorschläge beim Tippen, gespeicherte Ziele, Ladezeit je Stopp
+
+## Bekannte Punkte
+
+- `npm audit` meldet vier mittlere Hinweise in `workbox-build` (über `vite-plugin-pwa`). Sie betreffen nur den Build, nicht die ausgelieferte App.
+- Open Charge Map verlangt die sichtbare Nennung der Datenquelle. Sie steht unter der Stoppliste.

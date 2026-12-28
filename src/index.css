@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+/* Farben und Schrift lehnen sich an die Autobahnbeschilderung an: Blau führt, Gelb markiert Ladestopps. */
+:root {
+  color-scheme: light dark;
+  --asphalt: light-dark(#e9edf2, #18212d);
+  --panel: light-dark(#ffffff, #232f3e);
+  --line: light-dark(#bcc7d4, #435469);
+  --ink: light-dark(#16202c, #f3f6fa);
+  --ink-soft: light-dark(#4b5b6e, #b4c1d0);
+  --route: light-dark(#1c5cb8, #7db1ff);
+}
+
+@theme inline {
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --color-asphalt: var(--asphalt);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-route: var(--route);
+  --color-sign: #1c5cb8;
+  --color-stop: #f5b81c;
+}
+
+@layer base {
+  html {
+    background: var(--asphalt);
+  }
+  body {
+    @apply bg-asphalt text-ink font-sans text-lg leading-snug;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--route);
+    outline-offset: 2px;
+  }
+}
+
+.leaflet-container {
+  background: var(--panel);
+  font: inherit;
+}
+.leaflet-container .leaflet-control-attribution {
+  font-size: 11px;
+}
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
+  }
+}
+.stop-pin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid #16202c;
+  background: #f5b81c;
+  color: #16202c;
+  font-weight: 800;
+  font-size: 17px;
+}
+.alt-pin {
+  border-radius: 50%;
+  border: 2px solid #16202c;
+  background: #fff;
+}
