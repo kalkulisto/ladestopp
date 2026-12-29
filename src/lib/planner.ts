@@ -36,9 +36,9 @@ export async function planTrip(
     const { selected, chargeToSoc } = plan.stops[i]
     const afterNext = plan.stops[i + 2]?.selected
     const toKm = afterNext ? afterNext.routeKm + afterNext.detourKm / 2 : route.distanceKm
-    const needed = params.minSoc + (toKm - selected.routeKm + selected.detourKm / 2) / perPct
+    const needed = (afterNext ? params.minSoc : params.minArrivalSoc) + (toKm - selected.routeKm + selected.detourKm / 2) / perPct
     if (needed > VEHICLE.maxDcSoc) continue
-    const target = Math.min(VEHICLE.maxDcSoc, Math.ceil(needed / 5) * 5)
+    const target = chargeStep(needed)
     if (target <= chargeToSoc) continue
     try {
       // Nachrechnen statt schätzen: Nur anbieten, was die Zahl der Stopps wirklich senkt.
@@ -52,6 +52,9 @@ export async function planTrip(
   return plan
 }
 
+/** Nächster 5er-Schritt, höchstens das Maximum am Schnelllader */
+const chargeStep = (soc: number): number => Math.min(VEHICLE.maxDcSoc, Math.ceil(soc / 5) * 5)
+
 /** Hält die Stopps vor `index` so fest, wie sie im Plan stehen. */
 export function choicesUpTo(plan: TripPlan, index: number): StopChoice[] {
   return plan.stops.slice(0, index).map((s) => ({ stationId: s.selected.station.id, chargeToSoc: s.chargeToSoc }))
@@ -63,7 +66,7 @@ async function buildPlan(
   findStations: StationFinder,
   choices: StopChoice[],
 ): Promise<TripPlan> {
-  const { startSoc, minSoc, consumption } = params
+  const { startSoc, minSoc, minArrivalSoc, consumption } = params
   if (startSoc < minSoc) {
     throw new PlanError('Der aktuelle Akkustand liegt unter dem Mindest-Akkustand. Lade zuerst am Start.')
   }
@@ -78,16 +81,33 @@ async function buildPlan(
   let km = 0
   let soc = startSoc
 
-  while (km + (soc - minSoc) * perPct < measured.length) {
+  while (km + (soc - minArrivalSoc) * perPct < measured.length) {
     if (stops.length >= SEARCH.maxStops) {
       throw new PlanError(`Mehr als ${SEARCH.maxStops} Ladestopps nötig. Teile die Strecke auf.`)
     }
     const choice = choices[stops.length]
     const stop = await findStop(measured, km, soc, params, findStations, choice?.stationId)
+    const last = stops.at(-1)
+    if (!stop && last) {
+      // Kein weiterer Stopp erreichbar: Reicht es, am letzten Stopp höher zu laden?
+      const needed = minArrivalSoc + (measured.length - last.selected.routeKm + last.selected.detourKm / 2) / perPct
+      if (needed <= VEHICLE.maxDcSoc && needed > last.chargeToSoc) {
+        last.chargeToSoc = chargeStep(needed)
+        soc = last.chargeToSoc - last.selected.detourKm / 2 / perPct
+        profile[profile.length - 1].soc = last.chargeToSoc
+        continue
+      }
+    }
     if (!stop) {
+      if (!last && km + (soc - minSoc) * perPct >= measured.length) {
+        throw new PlanError(
+          `Für ${minArrivalSoc} % am Ziel ist unterwegs keine passende Säule erreichbar. ` +
+            `Ohne Ladestopp kommst du mit ${Math.floor(soc - measured.length / perPct)} % an.`,
+        )
+      }
       throw new PlanError(
         stops.length
-          ? `Nach Stopp ${stops.length} ist keine passende Säule erreichbar. Erhöhe „Laden bis“ oder senke den Mindest-Akkustand.`
+          ? `Nach Stopp ${stops.length} ist keine passende Säule erreichbar. Erhöhe „Laden bis“ oder senke „Mindestens am Stopp“ oder „Mindestens am Ziel“.`
           : `Mit ${startSoc} % ist auf den ersten ${Math.round((startSoc - minSoc) * perPct)} km keine passende Säule erreichbar. Starte voller oder senke den Mindest-Akkustand.`,
       )
     }
@@ -106,7 +126,7 @@ async function buildPlan(
     const next = stops[i + 1]?.selected
     const toKm = next ? next.routeKm + next.detourKm / 2 : measured.length
     const distance = toKm - stop.selected.routeKm + stop.selected.detourKm / 2
-    stop.requiredSoc = minSoc + distance / perPct
+    stop.requiredSoc = (next ? minSoc : minArrivalSoc) + distance / perPct
   })
   profile.push({ km: measured.length, soc: arrivalSoc })
   return { stops, arrivalSoc, profile }
@@ -121,7 +141,8 @@ async function findStop(
   pick?: string,
 ): Promise<ChargeStop | null> {
   const perPct = kmPerPercent(params.consumption)
-  const limitKm = fromKm + (soc - params.minSoc) * perPct
+  // Mit hohem Wunsch-Akkustand am Ziel kann ein Stopp nötig sein, obwohl die Reichweite bis zum Ziel genügt.
+  const limitKm = Math.min(route.length, fromKm + (soc - params.minSoc) * perPct)
   let wanted: Candidate[] = []
   let detour: Candidate[] = []
   let otherOperator: Candidate[] = []

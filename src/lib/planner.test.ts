@@ -43,6 +43,47 @@ describe('planTrip', () => {
     expect(plan.stops[0].compromise).toBe('operator')
   })
 
+  it('plant einen Stopp ein, wenn am Ziel mehr übrig bleiben soll', async () => {
+    // 100 km ohne Stopp: Ankunft mit 26 %
+    const find = finder([at(60), at(90)])
+    expect((await planTrip(straight(100), DEFAULT_PARAMS, find)).stops).toHaveLength(0)
+    const plan = await planTrip(straight(100), { ...DEFAULT_PARAMS, minArrivalSoc: 50 }, find)
+    expect(plan.stops).toHaveLength(1)
+    expect(plan.stops[0].selected.station.id).toBe('s90')
+    // 10 km bis zum Ziel kosten 5,4 %
+    expect(plan.stops[0].requiredSoc).toBeCloseTo(55.4, 1)
+    expect(plan.arrivalSoc).toBeGreaterThanOrEqual(50)
+  })
+
+  it('lädt am letzten Stopp höher, wenn „Laden bis“ für das Ziel nicht reicht', async () => {
+    // Von km 110 bis 170 kosten 32 %: mit 80 % kämen nur 48 % an.
+    const plan = await planTrip(straight(170), { ...DEFAULT_PARAMS, minArrivalSoc: 50 }, finder([at(110)]))
+    expect(plan.stops).toHaveLength(1)
+    expect(plan.stops[0].chargeToSoc).toBe(85)
+    expect(plan.arrivalSoc).toBeGreaterThanOrEqual(50)
+    expect(plan.profile.map((p) => Math.round(p.soc))).toEqual([80, 21, 85, 53])
+  })
+
+  it('nennt die Ankunft ohne Stopp, wenn der Wunsch am Ziel nicht erfüllbar ist', async () => {
+    await expect(planTrip(straight(100), { ...DEFAULT_PARAMS, minArrivalSoc: 50 }, finder([]))).rejects.toThrow(/Ohne Ladestopp kommst du mit 26 % an/)
+  })
+
+  it('erlaubt am Ziel weniger als am Stopp', async () => {
+    const plan = await planTrip(straight(130), { ...DEFAULT_PARAMS, minArrivalSoc: 5 }, finder([]))
+    expect(plan.stops).toHaveLength(0)
+    expect(plan.arrivalSoc).toBeCloseTo(10.4, 1)
+  })
+
+  it('hält den Akkustand am Ziel auf der Demo-Strecke immer ein', async () => {
+    for (const minArrivalSoc of [5, 30, 50, 70, 80]) {
+      for (const consumption of [15, 21]) {
+        const plan = await planTrip(DEMO_ROUTE, { ...DEFAULT_PARAMS, minArrivalSoc, consumption }, findDemoStations)
+        expect(plan.arrivalSoc).toBeGreaterThanOrEqual(minArrivalSoc)
+        for (const s of plan.stops) expect(s.chargeToSoc).toBeGreaterThanOrEqual(s.requiredSoc)
+      }
+    }
+  })
+
   // 0,028° Länge sind auf 51° Breite rund 2 km, also gut 5 km Umweg hin und zurück.
   const aside = (km: number) => at(km, { lng: 7.028 })
 

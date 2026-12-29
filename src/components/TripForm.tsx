@@ -74,6 +74,7 @@ export function TripForm({ value, demo, car, busy, onChange, onSubmit }: Props) 
           </button>
         ))}
       <Stepper label="Mindestens am Stopp" value={value.minSoc} min={5} max={50} onChange={(minSoc) => set({ minSoc })} />
+      <Stepper label="Mindestens am Ziel" value={value.minArrivalSoc} min={5} max={80} onChange={(minArrivalSoc) => set({ minArrivalSoc })} />
       <Stepper label="Laden bis" value={value.chargeToSoc} min={55} max={VEHICLE.maxDcSoc} onChange={(chargeToSoc) => set({ chargeToSoc })} />
 
       <fieldset>

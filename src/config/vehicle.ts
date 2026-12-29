@@ -33,6 +33,7 @@ export const SEARCH = {
 export const DEFAULT_PARAMS = {
   startSoc: 80,
   minSoc: 15,
+  minArrivalSoc: 15,
   chargeToSoc: 80,
   consumption: 15,
   nearOnly: true,

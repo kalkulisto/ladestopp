@@ -30,6 +30,8 @@ export interface Station extends LatLng {
 export interface TripParams {
   startSoc: number
   minSoc: number
+  /** Akkustand, der am Ziel mindestens übrig sein soll */
+  minArrivalSoc: number
   chargeToSoc: number
   /** kWh/100 km */
   consumption: number
@@ -54,7 +56,7 @@ export interface ChargeStop {
    * detour = bevorzugter Anbieter, aber zu großer Umweg, operator = kein bevorzugter Anbieter erreichbar
    */
   compromise?: 'detour' | 'operator'
-  /** Akkustand, mit dem der nächste Stopp oder das Ziel mit minSoc erreicht wird */
+  /** Akkustand, mit dem der nächste Stopp mit minSoc oder das Ziel mit minArrivalSoc erreicht wird */
   requiredSoc: number
   /** Akkustand, mit dem hier weitergefahren wird */
   chargeToSoc: number

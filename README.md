@@ -76,7 +76,8 @@ scripts/                   Registerdaten herunterladen und aufbereiten
 5. Ohne Treffer rückt die Suche in 8-km-Schritten Richtung Start, höchstens sechsmal.
 6. Findet sich so nichts, lässt die App erst größere Umwege und dann andere Anbieter zu, jeweils mit Hinweis.
 7. Spart höheres Laden (bis 94 %) einen späteren Stopp, weist die App darauf hin.
-8. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis das Ziel mit dem Mindest-Akkustand erreichbar ist.
+8. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis am Ziel mindestens der Wert aus „Mindestens am Ziel“ übrig bleibt.
+   Reicht „Laden bis“ dafür nicht und gibt es keine weitere Säule, plant die App am letzten Stopp höher (bis 94 %).
 
 Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege sind aus der Luftlinie geschätzt (Faktor 1,3).
 
