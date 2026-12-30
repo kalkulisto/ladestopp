@@ -1,5 +1,5 @@
 import { SEARCH, VEHICLE } from '../config/vehicle'
-import type { Candidate, ChargeStop, Route, StationFinder, StopChoice, TripParams, TripPlan } from '../types'
+import type { Candidate, ChargeStop, Route, Station, StationFinder, StopChoice, TripParams, TripPlan } from '../types'
 import { MeasuredRoute } from './geo'
 
 export class PlanError extends Error {}
@@ -138,6 +138,9 @@ async function buildPlan(
   return { stops, arrivalSoc, profile }
 }
 
+const isPreferred = (station: Station, { brands }: TripParams): boolean =>
+  brands.length === 0 || (station.brand !== undefined && brands.includes(station.brand))
+
 async function findStop(
   route: MeasuredRoute,
   fromKm: number,
@@ -170,7 +173,7 @@ async function findStop(
       (a, b) => Math.round(a.detourKm) - Math.round(b.detourKm) || b.routeKm - a.routeKm,
     )
 
-    const preferred = candidates.filter((c) => c.station.preferred)
+    const preferred = candidates.filter((c) => isPreferred(c.station, params))
     const hits = preferred.filter((c) => !params.nearOnly || c.detourKm <= SEARCH.nearDetourKm)
     const isExtraStep = wanted.length > 0
     wanted = wanted.concat(hits.filter((h) => !wanted.some((w) => w.station.id === h.station.id)))
@@ -203,7 +206,7 @@ async function findStopBeforeStart(
   }
   // Kürzester Weg zuerst, also höchster Akkustand bei der Ankunft
   candidates.sort((a, b) => b.arrivalSoc - a.arrivalSoc)
-  const preferred = candidates.filter((c) => c.station.preferred)
+  const preferred = candidates.filter((c) => isPreferred(c.station, params))
   const best = preferred.length ? preferred : candidates
   if (!best.length) return null
   return { ...toStop(best, preferred.length ? undefined : 'operator', pick), beforeStart: true }

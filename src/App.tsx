@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AboutDialog } from './components/AboutDialog'
 import { BatteryProfile } from './components/BatteryProfile'
 import { NearbyList } from './components/NearbyList'
 import { RouteMap } from './components/RouteMap'
@@ -10,7 +11,7 @@ import { IN_NILS, isFresh, useCarSoc } from './lib/nils'
 import { googleMapsRouteUrl, MAX_WAYPOINTS } from './lib/nav'
 import { findNearby, type NearbyStation } from './lib/nearby'
 import { choicesUpTo, PlanError, planTrip } from './lib/planner'
-import { loadKeys, saveKeys } from './lib/settings'
+import { loadBrands, loadKeys, saveBrands, saveKeys } from './lib/settings'
 import { createOcmFinder } from './services/chargers'
 import { currentPosition, geocode } from './services/geocoding'
 import { ServiceError } from './services/http'
@@ -38,12 +39,13 @@ const duration = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round
 
 export function App() {
   const [keys, setKeys] = useState(loadKeys)
-  const [input, setInput] = useState<TripInput>({ start: '', destination: '', ...DEFAULT_PARAMS })
+  const [input, setInput] = useState<TripInput>(() => ({ start: '', destination: '', ...DEFAULT_PARAMS, brands: loadBrands() }))
   const [trip, setTrip] = useState<Trip | null>(null)
   const [nearby, setNearby] = useState<{ place: string; items: NearbyStation[] } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   /** undefined: noch nicht geladen, null: nicht vorhanden, dann Demo */
   const [register, setRegister] = useState<Register | null>()
   const results = useRef<HTMLDivElement>(null)
@@ -63,8 +65,16 @@ export function App() {
   }, [car])
   function changeInput(next: TripInput) {
     if (next.startSoc !== input.startSoc) socTouched.current = next.startSoc !== car?.soc
+    if (next.brands !== input.brands) saveBrands(next.brands)
     setInput(next)
   }
+
+  const brandCounts = useMemo(() => {
+    if (!register) return undefined
+    const counts = new Map<string, number>()
+    for (const { brand } of register.stations) if (brand) counts.set(brand, (counts.get(brand) ?? 0) + 1)
+    return counts
+  }, [register])
 
   const abroad = useMemo(() => (keys.ocm ? createOcmFinder(keys.ocm) : undefined), [keys.ocm])
   const finderFor = (r: Register | null) => (r ? createRegisterFinder(r.stations, abroad) : findDemoStations)
@@ -167,7 +177,7 @@ export function App() {
           </p>
         )}
 
-        <TripForm value={input} demo={demo} car={car} busy={busy} onChange={changeInput} onSubmit={search} onNearby={searchNearby} />
+        <TripForm value={input} demo={demo} car={car} busy={busy} brandCounts={brandCounts} onChange={changeInput} onSubmit={search} onNearby={searchNearby} />
 
         <div aria-live="polite">
           {error && <p role="alert" className="rounded-lg border-2 border-stop bg-panel p-4">{error}</p>}
@@ -226,14 +236,25 @@ export function App() {
                     {register.date && `, Stand ${new Date(register.date).toLocaleDateString('de-DE')}`}, bearbeitet,{' '}
                     <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>
                     {keys.ocm && ', im Ausland Open Charge Map und deren Datenlieferanten'}.
-                    {keys.ors ? ' Route: © openrouteservice.org by HeiGIT.' : ' Route: OSRM.'}
+                    {keys.ors ? ' Route: © openrouteservice.org by HeiGIT.' : ' Route: OSRM, Daten © OpenStreetMap-Mitwirkende (ODbL).'}
                   </>
                 )}
               </p>
             )}
           </div>
         )}
+
+        {!IN_NILS && (
+          <footer className="border-t border-line pt-4 text-base text-ink-soft">
+            Privates Hobbyprojekt in der Testphase, ohne Gewähr. Prüfe Säulen vor der Fahrt.{' '}
+            <button type="button" onClick={() => setAboutOpen(true)} className="min-h-12 text-route underline underline-offset-4">
+              Hinweise und Datenschutz
+            </button>
+          </footer>
+        )}
       </main>
+
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
 
       {settingsOpen && (
         <SettingsDialog

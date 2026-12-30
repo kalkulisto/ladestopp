@@ -1,6 +1,7 @@
 import { SEARCH, VEHICLE } from '../config/vehicle'
 import { readAt, type CarSoc } from '../lib/nils'
 import type { TripParams } from '../types'
+import { BrandPicker } from './BrandPicker'
 import { Stepper } from './Stepper'
 
 export interface TripInput extends TripParams {
@@ -15,6 +16,7 @@ interface Props {
   /** Ladestand aus dem Auto, nur in der Nils-App */
   car: CarSoc | null
   busy: boolean
+  brandCounts?: Map<string, number>
   onChange: (value: TripInput) => void
   onSubmit: () => void
   onNearby: () => void
@@ -23,7 +25,7 @@ interface Props {
 const field =
   'h-14 w-full rounded-lg border border-line bg-panel px-4 text-lg placeholder:text-ink-soft read-only:text-ink-soft'
 
-export function TripForm({ value, demo, car, busy, onChange, onSubmit, onNearby }: Props) {
+export function TripForm({ value, demo, car, busy, brandCounts, onChange, onSubmit, onNearby }: Props) {
   const set = (patch: Partial<TripInput>) => onChange({ ...value, ...patch })
   return (
     <form
@@ -99,6 +101,8 @@ export function TripForm({ value, demo, car, busy, onChange, onSubmit, onNearby 
           ))}
         </div>
       </fieldset>
+
+      <BrandPicker value={value.brands} counts={brandCounts} onChange={(brands) => set({ brands })} />
 
       <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3">
         <span>

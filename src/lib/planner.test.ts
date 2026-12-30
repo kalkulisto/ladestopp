@@ -11,7 +11,7 @@ const straight = (km: number): Route => ({
   durationMin: km,
 })
 const at = (km: number, extra: Partial<Station> = {}): Station => ({
-  id: `s${km}`, name: 'S', operator: 'EnBW', address: '', powerKw: 150, preferred: true,
+  id: `s${km}`, name: 'S', operator: 'EnBW', address: '', powerKw: 150, brand: 'EnBW',
   lat: 50 + km / 111.195, lng: 7, ...extra,
 })
 /** Umkreissuche über feste Stationen */
@@ -32,14 +32,14 @@ describe('planTrip', () => {
   })
 
   it('geht zurück, bis ein bevorzugter Anbieter gefunden ist', async () => {
-    const other = at(118, { preferred: false })
+    const other = at(118, { brand: undefined })
     const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([other, at(100)]))
     expect(plan.stops[0].selected.station.id).toBe('s100')
     expect(plan.stops[0].compromise).toBeUndefined()
   })
 
   it('nimmt andere Anbieter nur als Notlösung und kennzeichnet sie', async () => {
-    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(118, { preferred: false })]))
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(118, { brand: undefined })]))
     expect(plan.stops[0].compromise).toBe('operator')
   })
 
@@ -119,9 +119,19 @@ describe('planTrip', () => {
   })
 
   it('nimmt lieber einen Umweg zum bevorzugten Anbieter als gar keinen Stopp', async () => {
-    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([aside(114), at(100, { preferred: false })]))
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([aside(114), at(100, { brand: undefined })]))
     expect(plan.stops[0].selected.station.id).toBe('s114')
     expect(plan.stops[0].compromise).toBe('detour')
+  })
+
+  it('richtet sich nach den gewählten Anbietern', async () => {
+    const find = finder([at(118), at(110, { brand: 'IONITY' })])
+    const pick = async (brands: string[]) => (await planTrip(straight(200), { ...DEFAULT_PARAMS, brands }, find)).stops[0]
+    expect((await pick(['IONITY'])).selected.station.id).toBe('s110')
+    // Ohne Auswahl zählen alle gleich, die weiteste erreichbare gewinnt.
+    expect((await pick([])).selected.station.id).toBe('s118')
+    expect((await pick([])).compromise).toBeUndefined()
+    expect((await pick(['Fastned'])).compromise).toBe('operator')
   })
 
   it('meldet, wenn keine Säule erreichbar ist', async () => {

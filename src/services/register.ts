@@ -1,4 +1,4 @@
-import { PREFERRED_OPERATORS, SEARCH } from '../config/vehicle'
+import { brandOf, SEARCH, TESLA_NOTE } from '../config/vehicle'
 import { haversineKm } from '../lib/geo'
 import type { LatLng, Station, StationFinder } from '../types'
 import { ServiceError } from './http'
@@ -12,18 +12,18 @@ export interface Register {
 }
 
 export function siteToStation([lat, lng, display, [place, address], powerKw, connectors, legalName]: SiteRow): Station {
-  const match = PREFERRED_OPERATORS.find((o) => o.pattern.test(`${display} ${legalName}`))
+  const brand = brandOf(`${display} ${legalName}`)
   return {
     id: `${lat},${lng},${legalName}`,
     lat,
     lng,
-    operator: match?.label ?? display,
+    operator: brand ?? display,
     name: place || address,
     address: place ? address : '',
     powerKw,
     connectors,
-    preferred: Boolean(match),
-    note: match?.label === 'Tesla' ? 'Vorher in der Tesla-App prüfen, ob der Standort für andere Marken offen ist.' : undefined,
+    brand,
+    note: brand === 'Tesla' ? TESLA_NOTE : undefined,
   }
 }
 

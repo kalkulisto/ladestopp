@@ -15,7 +15,7 @@ it('fasst Säulen am selben Standort zusammen und liest Dezimalkommas', () => {
   expect(sites).toEqual([
     [51.11, 7.64, 'EnBW mobility+ AG und Co.KG', ['Park; Nord', 'Am Weg 1, 58540 Meinerzhagen'], 300, 2, 'EnBW mobility+ AG und Co.KG'],
   ])
-  expect(siteToStation(sites[0])).toMatchObject({ operator: 'EnBW', preferred: true, connectors: 2 })
+  expect(siteToStation(sites[0])).toMatchObject({ operator: 'EnBW', brand: 'EnBW', connectors: 2 })
 })
 
 it('fasst auch Säulen zusammen, die an einer Rundungsgrenze liegen', () => {

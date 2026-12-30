@@ -26,7 +26,8 @@ export function StopList({ plan, busy, onChange }: Props) {
           )}
           {stop.compromise === 'detour' && (
             <p className="mb-2 border-l-4 border-stop pl-3">
-              Autobahnnah ist hier nichts Passendes erreichbar. Diese Säule bedeutet etwa {num(stop.selected.detourKm)} km Umweg.
+              Autobahnnah ist hier nichts Passendes erreichbar. Diese Säule bedeutet etwa{' '}
+              {stop.selected.detourKm.toLocaleString('de-DE', { maximumFractionDigits: 1 })} km Umweg.
             </p>
           )}
           {stop.compromise === 'operator' && (

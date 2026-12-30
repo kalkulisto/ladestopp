@@ -22,7 +22,8 @@ export interface Station extends LatLng {
   powerKw: number
   /** Anzahl der CCS-Anschlüsse, falls bekannt */
   connectors?: number
-  preferred: boolean
+  /** Bekannter Anbieter aus BRANDS */
+  brand?: string
   /** Hinweis, der vor der Anfahrt geprüft werden sollte */
   note?: string
 }
@@ -37,6 +38,8 @@ export interface TripParams {
   consumption: number
   /** Nur Säulen mit höchstens SEARCH.nearDetourKm Umweg */
   nearOnly: boolean
+  /** Bevorzugte Anbieter, leer = alle gleichwertig */
+  brands: string[]
 }
 
 export interface Candidate {

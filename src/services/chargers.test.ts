@@ -10,14 +10,19 @@ const poi = (title: string | null, kw: number | null, extra: Partial<OcmPoi> = {
 })
 
 it.each([
-  ['EnBW (D)', 'EnBW', true],
-  ['Tesla (Tesla-only charging)', 'Tesla', true],
-  ['EWE', 'EWE Go', true],
-  ['EWE Go GmbH', 'EWE Go', true],
-  ['Allego BV', 'Allego BV', false],
-  ['Jewel Energy', 'Jewel Energy', false],
-])('ordnet %s zu', (title, operator, preferred) => {
-  expect(toStation(poi(title, 150))).toMatchObject({ operator, preferred })
+  ['EnBW (D)', 'EnBW', 'EnBW'],
+  ['Tesla (Tesla-only charging)', 'Tesla', 'Tesla'],
+  ['EWE', 'EWE Go', 'EWE Go'],
+  ['EWE Go GmbH', 'EWE Go', 'EWE Go'],
+  ['Allego BV', 'Allego', 'Allego'],
+  ['E.ON Drive Infrastructure GmbH', 'E.ON', 'E.ON'],
+  ['BP Europa SE - Aral pulse', 'Aral pulse', 'Aral pulse'],
+  ['Jewel Energy', 'Jewel Energy', undefined],
+  ['Sommer Energie', 'Sommer Energie', undefined],
+])('ordnet %s zu', (title, operator, brand) => {
+  const station = toStation(poi(title, 150))
+  expect(station?.operator).toBe(operator)
+  expect(station?.brand).toBe(brand)
 })
 
 it('verlangt CCS mit mindestens 100 kW', () => {
@@ -33,5 +38,5 @@ it('verwirft als defekt gemeldete Standorte', () => {
 it('liest einen fehlenden Betreiber aus dem Standortnamen', () => {
   const p = poi(null, 150)
   p.AddressInfo!.Title = 'EnBW Ladepark Kamen'
-  expect(toStation(p)).toMatchObject({ operator: 'EnBW', preferred: true })
+  expect(toStation(p)).toMatchObject({ operator: 'EnBW', brand: 'EnBW' })
 })

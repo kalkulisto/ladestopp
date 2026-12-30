@@ -1,4 +1,4 @@
-import { PREFERRED_OPERATORS, SEARCH, VEHICLE } from '../config/vehicle'
+import { brandOf, SEARCH, TESLA_NOTE, VEHICLE } from '../config/vehicle'
 import type { LatLng, Station, StationFinder } from '../types'
 import { fetchJson } from './http'
 
@@ -44,13 +44,13 @@ export function toStation(poi: OcmPoi): Station | null {
   const rawOperator = poi.OperatorInfo?.Title?.trim() ?? ''
   // Fehlt der Betreiber, steht er oft im Standortnamen.
   const known = !rawOperator || /unknown/i.test(rawOperator) ? name : rawOperator
-  const match = PREFERRED_OPERATORS.find((o) => o.pattern.test(known))
+  const brand = brandOf(known)
   const counts = ccs.map((c) => c.Quantity ?? 0)
 
   return {
     id: String(poi.ID),
     name,
-    operator: match?.label ?? (known === name ? 'Anbieter unbekannt' : rawOperator),
+    operator: brand ?? (known === name ? 'Anbieter unbekannt' : rawOperator),
     address: [address.AddressLine1, [address.Postcode, address.Town].filter(Boolean).join(' ')]
       .filter(Boolean)
       .join(', '),
@@ -58,8 +58,8 @@ export function toStation(poi: OcmPoi): Station | null {
     lng: address.Longitude,
     powerKw: Math.max(...ccs.map((c) => c.PowerKW ?? 0)),
     connectors: counts.every((n) => n > 0) ? counts.reduce((a, b) => a + b, 0) : undefined,
-    preferred: Boolean(match),
-    note: match?.label === 'Tesla' ? 'Vorher in der Tesla-App prüfen, ob der Standort für andere Marken offen ist.' : undefined,
+    brand,
+    note: brand === 'Tesla' ? TESLA_NOTE : undefined,
   }
 }
 

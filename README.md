@@ -1,5 +1,7 @@
 # Ladestopp
 
+Zum Ausprobieren: https://kalkulisto.github.io/ladestopp/ (Testphase, ohne Gewähr)
+
 PWA, die für den Hyundai Ioniq Elektro (28 kWh) Schnelllader entlang einer Route heraussucht.
 
 ## Starten
@@ -70,7 +72,7 @@ scripts/                   Registerdaten herunterladen und aufbereiten
 ## So wird geplant
 
 1. Aus Akkustand und Verbrauch folgt der Punkt, an dem der Mindest-Akkustand erreicht ist.
-2. Dort sucht die App im Umkreis von 5 km: CCS, mindestens 100 kW, bevorzugte Anbieter.
+2. Dort sucht die App im Umkreis von 5 km: CCS, mindestens 100 kW, bevorzugte Anbieter (in der App wählbar, ohne Auswahl zählen alle).
 3. Säulen, die nur unter dem Mindest-Akkustand erreichbar wären, fallen weg. Die Anfahrt zählt mit.
 4. Mit „Nur autobahnnah“ zählen nur Säulen mit höchstens 3 km Umweg, hin und zurück.
 5. Ohne Treffer rückt die Suche in 8-km-Schritten Richtung Start, höchstens sechsmal.
