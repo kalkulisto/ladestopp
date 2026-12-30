@@ -79,6 +79,9 @@ scripts/                   Registerdaten herunterladen und aufbereiten
 8. Ab der gewählten Säule geht es mit „Laden bis“ weiter, bis am Ziel mindestens der Wert aus „Mindestens am Ziel“ übrig bleibt.
    Reicht „Laden bis“ dafür nicht und gibt es keine weitere Säule, plant die App am letzten Stopp höher (bis 94 %).
 
+Reicht der Akku nicht bis zur ersten Säule auf der Strecke, schlägt die App den nächsten Schnelllader im Umkreis von 15 km um den Start vor.
+„Schnelllader in der Nähe“ listet die zehn nächsten Säulen im Umkreis von 25 km um Startfeld oder Standort, alle Anbieter.
+
 Nicht berücksichtigt: Höhenprofil, Tempo, Wind, Belegung und Preise. Umwege sind aus der Luftlinie geschätzt (Faktor 1,3).
 
 ## Umsetzungsplan

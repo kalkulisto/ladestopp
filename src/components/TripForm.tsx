@@ -17,12 +17,13 @@ interface Props {
   busy: boolean
   onChange: (value: TripInput) => void
   onSubmit: () => void
+  onNearby: () => void
 }
 
 const field =
   'h-14 w-full rounded-lg border border-line bg-panel px-4 text-lg placeholder:text-ink-soft read-only:text-ink-soft'
 
-export function TripForm({ value, demo, car, busy, onChange, onSubmit }: Props) {
+export function TripForm({ value, demo, car, busy, onChange, onSubmit, onNearby }: Props) {
   const set = (patch: Partial<TripInput>) => onChange({ ...value, ...patch })
   return (
     <form
@@ -119,6 +120,9 @@ export function TripForm({ value, demo, car, busy, onChange, onSubmit }: Props) 
 
       <button type="submit" disabled={busy} className="h-16 rounded-lg bg-sign text-xl font-bold text-white disabled:opacity-60">
         {busy ? 'Suche läuft …' : 'Ladestopps suchen'}
+      </button>
+      <button type="button" disabled={busy} onClick={onNearby} className="h-14 rounded-lg border border-line font-bold disabled:opacity-60">
+        Schnelllader in der Nähe
       </button>
     </form>
   )

@@ -6,6 +6,8 @@ export class PlanError extends Error {}
 
 /** Luftlinie zur Säule → geschätzte Straßenstrecke */
 const ROAD_FACTOR = 1.3
+/** Mit so viel Akku muss eine Säule am Start noch erreichbar sein. */
+const BEFORE_START_RESERVE = 3
 /** Ein Stopp muss mindestens so viele km Fortschritt bringen. */
 const MIN_PROGRESS_KM = 5
 
@@ -67,9 +69,6 @@ async function buildPlan(
   choices: StopChoice[],
 ): Promise<TripPlan> {
   const { startSoc, minSoc, minArrivalSoc, consumption } = params
-  if (startSoc < minSoc) {
-    throw new PlanError('Der aktuelle Akkustand liegt unter dem Mindest-Akkustand. Lade zuerst am Start.')
-  }
   if (params.chargeToSoc <= minSoc) {
     throw new PlanError('„Laden bis“ muss über dem Mindest-Akkustand liegen.')
   }
@@ -86,7 +85,9 @@ async function buildPlan(
       throw new PlanError(`Mehr als ${SEARCH.maxStops} Ladestopps nötig. Teile die Strecke auf.`)
     }
     const choice = choices[stops.length]
-    const stop = await findStop(measured, km, soc, params, findStations, choice?.stationId)
+    const stop =
+      (await findStop(measured, km, soc, params, findStations, choice?.stationId)) ??
+      (stops.length ? null : await findStopBeforeStart(measured, soc, params, findStations, choice?.stationId))
     const last = stops.at(-1)
     if (!stop && last) {
       // Kein weiterer Stopp erreichbar: Reicht es, am letzten Stopp höher zu laden?
@@ -99,6 +100,11 @@ async function buildPlan(
       }
     }
     if (!stop) {
+      if (startSoc < minSoc) {
+        throw new PlanError(
+          `Der Akku liegt unter „Mindestens am Stopp“, und im Umkreis von ${SEARCH.beforeStartKm} km ist kein passender Schnelllader erreichbar.`,
+        )
+      }
       if (!last && km + (soc - minSoc) * perPct >= measured.length) {
         throw new PlanError(
           `Für ${minArrivalSoc} % am Ziel ist unterwegs keine passende Säule erreichbar. ` +
@@ -178,9 +184,34 @@ async function findStop(
   return otherOperator.length ? toStop(otherOperator, 'operator', pick) : null
 }
 
+/** Reicht der Akku nicht bis zur ersten Säule auf der Strecke: nächster Schnelllader rund um den Start. */
+async function findStopBeforeStart(
+  route: MeasuredRoute,
+  soc: number,
+  params: TripParams,
+  findStations: StationFinder,
+  pick?: string,
+): Promise<ChargeStop | null> {
+  const perPct = kmPerPercent(params.consumption)
+  const candidates: Candidate[] = []
+  for (const station of await findStations(route.points[0], SEARCH.beforeStartKm)) {
+    const near = route.nearest(station, 0, SEARCH.beforeStartKm)
+    const oneWayKm = near.distanceKm * ROAD_FACTOR
+    const arrivalSoc = soc - (near.km + oneWayKm) / perPct
+    if (arrivalSoc < BEFORE_START_RESERVE) continue
+    candidates.push({ station, routeKm: near.km, detourKm: oneWayKm * 2, arrivalSoc })
+  }
+  // Kürzester Weg zuerst, also höchster Akkustand bei der Ankunft
+  candidates.sort((a, b) => b.arrivalSoc - a.arrivalSoc)
+  const preferred = candidates.filter((c) => c.station.preferred)
+  const best = preferred.length ? preferred : candidates
+  if (!best.length) return null
+  return { ...toStop(best, preferred.length ? undefined : 'operator', pick), beforeStart: true }
+}
+
 function toStop(all: Candidate[], compromise: ChargeStop['compromise'], pick?: string): ChargeStop {
   const candidates = all.slice(0, SEARCH.maxCandidates)
   const selected = candidates.find((c) => c.station.id === pick) ?? candidates[0]
   // Die Ladestände trägt buildPlan ein, wenn der Rest der Strecke bekannt ist.
-  return { candidates, selected, compromise, requiredSoc: 0, chargeToSoc: 0 }
+  return { candidates, selected, compromise, beforeStart: false, requiredSoc: 0, chargeToSoc: 0 }
 }

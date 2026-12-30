@@ -15,8 +15,8 @@ const at = (km: number, extra: Partial<Station> = {}): Station => ({
   lat: 50 + km / 111.195, lng: 7, ...extra,
 })
 /** Umkreissuche über feste Stationen */
-const finder = (stations: Station[]) => async (c: { lat: number }) =>
-  stations.filter((s) => Math.abs(s.lat - c.lat) * 111.195 <= 5)
+const finder = (stations: Station[]) => async (c: { lat: number }, radiusKm = 5) =>
+  stations.filter((s) => Math.abs(s.lat - c.lat) * 111.195 <= radiusKm)
 
 describe('planTrip', () => {
   it('braucht bis zur Reichweite von 121 km keinen Stopp', async () => {
@@ -41,6 +41,28 @@ describe('planTrip', () => {
   it('nimmt andere Anbieter nur als Notlösung und kennzeichnet sie', async () => {
     const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(118, { preferred: false })]))
     expect(plan.stops[0].compromise).toBe('operator')
+  })
+
+  it('schlägt bei wenig Akku den Lader am Start vor und plant von dort weiter', async () => {
+    // 20 %: bis 15 % nur 9 km, die erste Säule auf der Strecke liegt bei km 60
+    const plan = await planTrip(straight(100), { ...DEFAULT_PARAMS, startSoc: 20 }, finder([at(0.5), at(60)]))
+    expect(plan.stops.map((s) => [s.selected.station.id, s.beforeStart])).toEqual([['s0.5', true]])
+    expect(plan.arrivalSoc).toBeGreaterThanOrEqual(15)
+  })
+
+  it('lädt auch dann zuerst am Start, wenn der Akku schon unter dem Mindestwert liegt', async () => {
+    const plan = await planTrip(straight(200), { ...DEFAULT_PARAMS, startSoc: 10 }, finder([at(-1), at(100)]))
+    expect(plan.stops.map((s) => s.selected.station.id)).toEqual(['s-1', 's100'])
+    expect(plan.stops[0].selected.arrivalSoc).toBeGreaterThan(8)
+  })
+
+  it('schickt niemanden zu einer Säule, die er nicht mehr erreicht', async () => {
+    await expect(planTrip(straight(200), { ...DEFAULT_PARAMS, startSoc: 5 }, finder([at(10)]))).rejects.toThrow(/kein passender Schnelllader/)
+  })
+
+  it('schlägt den Lader am Start nicht vor, wenn der Akku reicht', async () => {
+    const plan = await planTrip(straight(200), DEFAULT_PARAMS, finder([at(0.5), at(110)]))
+    expect(plan.stops.map((s) => s.selected.station.id)).toEqual(['s110'])
   })
 
   it('plant einen Stopp ein, wenn am Ziel mehr übrig bleiben soll', async () => {

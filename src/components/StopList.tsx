@@ -1,5 +1,5 @@
-import { appleMapsUrl, googleMapsUrl, isApple } from '../lib/nav'
 import type { ChargeStop, StopChoice, TripPlan } from '../types'
+import { NavLink } from './NavLink'
 
 interface Props {
   plan: TripPlan
@@ -17,8 +17,13 @@ export function StopList({ plan, busy, onChange }: Props) {
         <li key={i} id={`stopp-${i + 1}`}>
           <h3 className="mb-2 flex items-center gap-3 text-xl font-bold">
             <span className="grid size-9 place-items-center rounded-full bg-stop text-[#16202c]">{i + 1}</span>
-            Bei Kilometer {num(stop.selected.routeKm)}
+            {stop.beforeStart ? 'Vor der Abfahrt laden' : `Bei Kilometer ${num(stop.selected.routeKm)}`}
           </h3>
+          {stop.beforeStart && (
+            <p className="mb-2 border-l-4 border-stop pl-3">
+              Dein Akku reicht nicht bis zur ersten passenden Säule auf der Strecke. Lade zuerst hier.
+            </p>
+          )}
           {stop.compromise === 'detour' && (
             <p className="mb-2 border-l-4 border-stop pl-3">
               Autobahnnah ist hier nichts Passendes erreichbar. Diese Säule bedeutet etwa {num(stop.selected.detourKm)} km Umweg.
@@ -75,7 +80,6 @@ interface SelectedProps {
 function Selected({ stop, busy, onChange }: SelectedProps) {
   const { selected: candidate, requiredSoc, chargeToSoc, skip } = stop
   const { station } = candidate
-  const apple = isApple()
   const facts = [
     ['Ankunft', `${Math.floor(candidate.arrivalSoc)} %`],
     ['Leistung', `${num(station.powerKw)} kW`],
@@ -114,19 +118,7 @@ function Selected({ stop, busy, onChange }: SelectedProps) {
         </div>
       )}
       {station.note && <p className="mt-2 text-base">{station.note}</p>}
-      <a
-        href={apple ? appleMapsUrl(station) : googleMapsUrl(station)}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-4 flex h-16 items-center justify-center rounded-lg bg-sign text-xl font-bold text-white"
-      >
-        In Navi öffnen
-      </a>
-      {apple && (
-        <a href={googleMapsUrl(station)} target="_blank" rel="noreferrer" className="mt-1 flex min-h-12 items-center justify-center text-route underline underline-offset-4">
-          Stattdessen Google Maps
-        </a>
-      )}
+      <NavLink station={station} />
     </div>
   )
 }

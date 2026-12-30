@@ -50,13 +50,13 @@ const ABROAD_KM = 25
 
 /** Sucht im Register. Im Ausland übernimmt `abroad`, falls vorhanden. */
 export function createRegisterFinder(stations: Station[], abroad?: StationFinder): StationFinder {
-  return async (center: LatLng) => {
+  return async (center: LatLng, radiusKm = SEARCH.radiusKm) => {
     let nearest = Infinity
     const hits = stations.filter((s) => {
       const d = haversineKm(center, s)
       nearest = Math.min(nearest, d)
-      return d <= SEARCH.radiusKm
+      return d <= radiusKm
     })
-    return abroad && nearest > ABROAD_KM ? abroad(center) : hits
+    return abroad && nearest > ABROAD_KM ? abroad(center, radiusKm) : hits
   }
 }

@@ -63,11 +63,11 @@ export function toStation(poi: OcmPoi): Station | null {
   }
 }
 
-/** Sucht im 5-km-Umkreis. Ergebnisse bleiben für die Sitzung im Speicher, das schont das Kontingent. */
+/** Umkreissuche. Ergebnisse bleiben für die Sitzung im Speicher, das schont das Kontingent. */
 export function createOcmFinder(key: string): StationFinder {
   const cache = new Map<string, Promise<Station[]>>()
-  return (center: LatLng) => {
-    const id = `${center.lat.toFixed(3)},${center.lng.toFixed(3)}`
+  return (center: LatLng, radiusKm = SEARCH.radiusKm) => {
+    const id = `${center.lat.toFixed(3)},${center.lng.toFixed(3)},${radiusKm}`
     const cached = cache.get(id)
     if (cached) return cached
     const query = new URLSearchParams({
@@ -75,7 +75,7 @@ export function createOcmFinder(key: string): StationFinder {
       output: 'json',
       latitude: String(center.lat),
       longitude: String(center.lng),
-      distance: String(SEARCH.radiusKm),
+      distance: String(radiusKm),
       distanceunit: 'km',
       connectiontypeid: String(CCS_TYPE_2),
       maxresults: '100',

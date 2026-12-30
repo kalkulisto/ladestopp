@@ -56,6 +56,8 @@ export interface ChargeStop {
    * detour = bevorzugter Anbieter, aber zu großer Umweg, operator = kein bevorzugter Anbieter erreichbar
    */
   compromise?: 'detour' | 'operator'
+  /** Laden am Startort, weil der Akku nicht bis zur ersten Säule auf der Strecke reicht */
+  beforeStart: boolean
   /** Akkustand, mit dem der nächste Stopp mit minSoc oder das Ziel mit minArrivalSoc erreicht wird */
   requiredSoc: number
   /** Akkustand, mit dem hier weitergefahren wird */
@@ -78,4 +80,5 @@ export interface TripPlan {
   profile: { km: number; soc: number }[]
 }
 
-export type StationFinder = (center: LatLng) => Promise<Station[]>
+/** Säulen im Umkreis, ohne Angabe SEARCH.radiusKm */
+export type StationFinder = (center: LatLng, radiusKm?: number) => Promise<Station[]>

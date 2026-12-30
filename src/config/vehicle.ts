@@ -26,6 +26,11 @@ export const SEARCH = {
   maxSteps: 7,
   /** Größter Umweg (hin und zurück) mit „Nur autobahnnah“ */
   nearDetourKm: 3,
+  /** So weit darf eine Säule vom Start entfernt sein, wenn vor der Abfahrt geladen werden muss */
+  beforeStartKm: 15,
+  /** „Schnelllader in der Nähe“ */
+  nearbyKm: 25,
+  nearbyCount: 10,
   maxCandidates: 4,
   maxStops: 15,
 }

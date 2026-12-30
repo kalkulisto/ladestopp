@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BatteryProfile } from './components/BatteryProfile'
+import { NearbyList } from './components/NearbyList'
 import { RouteMap } from './components/RouteMap'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StopList } from './components/StopList'
@@ -7,6 +8,7 @@ import { TripForm, type TripInput } from './components/TripForm'
 import { DEFAULT_PARAMS, VEHICLE } from './config/vehicle'
 import { IN_NILS, isFresh, useCarSoc } from './lib/nils'
 import { googleMapsRouteUrl, MAX_WAYPOINTS } from './lib/nav'
+import { findNearby, type NearbyStation } from './lib/nearby'
 import { choicesUpTo, PlanError, planTrip } from './lib/planner'
 import { loadKeys, saveKeys } from './lib/settings'
 import { createOcmFinder } from './services/chargers'
@@ -38,6 +40,7 @@ export function App() {
   const [keys, setKeys] = useState(loadKeys)
   const [input, setInput] = useState<TripInput>({ start: '', destination: '', ...DEFAULT_PARAMS })
   const [trip, setTrip] = useState<Trip | null>(null)
+  const [nearby, setNearby] = useState<{ place: string; items: NearbyStation[] } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -66,23 +69,58 @@ export function App() {
   const abroad = useMemo(() => (keys.ocm ? createOcmFinder(keys.ocm) : undefined), [keys.ocm])
   const finderFor = (r: Register | null) => (r ? createRegisterFinder(r.stations, abroad) : findDemoStations)
 
-  async function search() {
+  function begin() {
     setBusy(true)
     setError('')
     setTrip(null)
+    setNearby(null)
+  }
+
+  async function ensureRegister(): Promise<Register | null> {
+    const loaded = register === undefined ? await loadRegister() : register
+    setRegister(loaded)
+    return loaded
+  }
+
+  /** Startfeld, sonst der aktuelle Standort */
+  async function startPlace(demo: boolean): Promise<Place> {
+    const start = input.start.trim()
+    return demo ? DEMO_START : start ? geocode(start, keys.ors) : currentPosition()
+  }
+
+  const showResults = () => requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }))
+
+  async function searchNearby() {
+    begin()
     try {
-      const loaded = register === undefined ? await loadRegister() : register
-      setRegister(loaded)
+      const loaded = await ensureRegister()
+      const place = await startPlace(loaded === null)
+      setNearby({
+        place: place.label === 'Mein Standort' ? 'deinen Standort' : place.label,
+        items: await findNearby(place, finderFor(loaded)),
+      })
+      showResults()
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function search() {
+    begin()
+    try {
+      const loaded = await ensureRegister()
       const demo = loaded === null
-      const { start, destination, ...params } = input
-      const from = demo ? DEMO_START : start.trim() ? await geocode(start.trim(), keys.ors) : await currentPosition()
+      const { start: _start, destination, ...params } = input
+      const from = await startPlace(demo)
       const to = demo ? DEMO_DESTINATION : await geocode(destination.trim(), keys.ors)
       const route = demo ? DEMO_ROUTE : await fetchRoute(from, to, keys.ors)
       const base = { from: from.label, to, route, params }
       // Die Route bleibt sichtbar, auch wenn die Ladeplanung scheitert.
       setTrip({ ...base, plan: null })
       setTrip({ ...base, plan: await planTrip(route, params, finderFor(loaded)) })
-      requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }))
+      showResults()
     } catch (e) {
       setError(message(e))
     } finally {
@@ -129,11 +167,17 @@ export function App() {
           </p>
         )}
 
-        <TripForm value={input} demo={demo} car={car} busy={busy} onChange={changeInput} onSubmit={search} />
+        <TripForm value={input} demo={demo} car={car} busy={busy} onChange={changeInput} onSubmit={search} onNearby={searchNearby} />
 
         <div aria-live="polite">
           {error && <p role="alert" className="rounded-lg border-2 border-stop bg-panel p-4">{error}</p>}
         </div>
+
+        {nearby && (
+          <div ref={results} className="scroll-mt-3">
+            <NearbyList {...nearby} />
+          </div>
+        )}
 
         {trip && (
           <div ref={results} className="flex scroll-mt-3 flex-col gap-5">
@@ -199,6 +243,7 @@ export function App() {
             const stored = saveKeys(next)
             setKeys(stored ? loadKeys() : next)
             setTrip(null)
+            setNearby(null)
             setError(stored ? '' : 'Der Browser speichert nichts. Die Schlüssel gelten nur bis zum Schließen der App.')
             setSettingsOpen(false)
           }}

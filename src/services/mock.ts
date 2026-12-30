@@ -52,10 +52,10 @@ const DEMO_POIS: OcmPoi[] = (() => {
   })
 })()
 
-export const findDemoStations: StationFinder = async (center) =>
+export const findDemoStations: StationFinder = async (center, radiusKm = SEARCH.radiusKm) =>
   DEMO_POIS.filter(
     (p) =>
-      haversineKm(center, { lat: p.AddressInfo!.Latitude, lng: p.AddressInfo!.Longitude }) <= SEARCH.radiusKm,
+      haversineKm(center, { lat: p.AddressInfo!.Latitude, lng: p.AddressInfo!.Longitude }) <= radiusKm,
   )
     .map(toStation)
     .filter((s) => s !== null)
